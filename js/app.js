@@ -1,0 +1,827 @@
+(function () {
+  "use strict";
+  const KEY = "pyhearts.v1";
+  const C = window.CONFIG;
+  const MODS = window.COURSE.modules;
+  const LESSONS = MODS.flatMap(m => m.lessons.map(l => ({ l, m })));
+  const ALL_EX = LESSONS.flatMap(({ l }) => l.exercises || []);
+  const esc = window.ErrorHelp.esc;
+  const hl = window.Editor.highlight;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const app = $("#app");
+
+  // ── State ─────────────────────────────────────────────
+  const blank = () => ({ name: "", xp: 0, days: [], done: {}, firstTry: {}, attempts: {}, hints: {}, sawSolution: {}, code: {}, quiz: {}, predict: {}, gym: {}, lessons: {}, modules: {}, playground: "", coach: {}, drills: {}, drillTries: {}, typed: {} });
+  let S;
+  try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { S = blank(); }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+  const herName = () => S.name || C.herName || "";
+  const fmt = (s) => String(s || "").replaceAll("{name}", herName() || "love").replaceAll("{me}", C.myName || "me");
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  function addXP(n) {
+    const before = S.xp;
+    S.xp += n;
+    const t = today();
+    const newDay = !S.days.includes(t);
+    if (newDay) S.days.push(t);
+    save();
+    renderXP(true);
+    const ms = [100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10000].find(m => before < m && S.xp >= m);
+    if (ms) setTimeout(() => toast(pick(C.xpMilestone).replaceAll("{xp}", ms)), 1800);
+    if (newDay) { const s = streak(); if ([2, 3, 5, 7, 14, 21, 30, 50, 100].includes(s)) setTimeout(() => toast(pick(C.streak).replaceAll("{days}", s)), 2600); }
+  }
+  function streak() {
+    const set = new Set(S.days);
+    let n = 0; const d = new Date();
+    if (!set.has(today())) d.setDate(d.getDate() - 1); // streak still alive if she practised yesterday
+    for (;;) {
+      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      if (!set.has(k)) break;
+      n++; d.setDate(d.getDate() - 1);
+    }
+    return n;
+  }
+  // Combo: consecutive correct answers. Big celebrations at 3, 5, 10, 15...
+  let combo = 0;
+  function hit() {
+    combo++;
+    const pill = $("#combo-pill");
+    if (pill) { pill.hidden = combo < 2; pill.textContent = `🔥 ${combo} in a row`; pill.classList.remove("pop"); void pill.offsetWidth; pill.classList.add("pop"); }
+    if (combo === 3 || combo === 5 || (combo >= 10 && combo % 5 === 0)) {
+      setTimeout(() => { confetti(); toast(pick(C.combo || ["{n} in a row!"]).replaceAll("{n}", combo)); }, 900);
+    }
+  }
+  function miss() { combo = 0; const pill = $("#combo-pill"); if (pill) pill.hidden = true; }
+  const lessonDone = (l) => (l.exercises || []).every(e => S.done[e.id]);
+  const lessonPartial = (l) => (l.exercises || []).some(e => S.done[e.id]);
+  const modProgress = (m) => { const ex = m.lessons.flatMap(l => l.exercises || []); return ex.length ? ex.filter(e => S.done[e.id]).length / ex.length : 0; };
+  const modDone = (m) => m.lessons.every(lessonDone);
+  const TRACKS = [
+    { part: "Part 1", title: "Python foundations", desc: "Everything a programmer uses every day: values, text, decisions, loops, collections and functions.", ids: ["m01", "m02", "m03", "m04", "m05", "m06", "m07", "m08"] },
+    { part: "Part 2", title: "Thinking & pro Python", desc: "Problem solving, errors and files, classes, advanced Python, real projects and first interview problems.", ids: ["m09", "m10", "m11", "m12", "m13", "m14"] },
+    { part: "Part 3", title: "DSA mastery, pattern by pattern", desc: "Data structures and algorithms the way interviews test them: learn to recognise the pattern, then solve.", ids: ["m15", "m16", "m17", "m18", "m19", "m20", "m21"] },
+  ];
+  const nextLesson = () => (LESSONS.find(({ l }) => !lessonDone(l)) || LESSONS[LESSONS.length - 1]);
+
+  // ── UI helpers ────────────────────────────────────────
+  function toast(msg, xp, plain) {
+    const zone = $("#toasts");
+    while (zone.children.length >= 2) zone.firstElementChild.remove();
+    const el = document.createElement("div");
+    el.className = "toast" + (plain ? " plain" : "");
+    el.title = "Click to dismiss";
+    el.innerHTML = `${xp ? `<span class="xp">+${xp} XP</span>` : ""}<div class="msg">${esc(fmt(msg))}</div>${plain ? "" : `<div class="sig">${esc(C.myName)} ♡</div>`}`;
+    zone.appendChild(el);
+    const kill = () => { el.classList.add("out"); setTimeout(() => el.remove(), 320); };
+    el.onclick = kill;
+    setTimeout(kill, plain ? 2600 : 5200);
+  }
+  function modal(html, onMount) {
+    const back = document.createElement("div");
+    back.className = "modal-back";
+    back.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+    document.body.appendChild(back);
+    const close = () => back.remove();
+    back.addEventListener("click", (e) => { if (e.target === back) close(); });
+    onMount && onMount(back, close);
+    return close;
+  }
+  function confetti() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = document.createElement("canvas");
+    c.className = "confetti"; document.body.appendChild(c);
+    const ctx = c.getContext("2d");
+    const W = c.width = innerWidth * devicePixelRatio, H = c.height = innerHeight * devicePixelRatio;
+    const colors = ["#2563c9", "#7fb2f0", "#0e7a8a", "#f2c14e", "#4f46e5", "#a5d8ff"];
+    const P = Array.from({ length: 140 }, () => ({
+      x: W / 2 + (Math.random() - .5) * W * .3, y: H * .55, vx: (Math.random() - .5) * 26 * devicePixelRatio, vy: -(Math.random() * 22 + 12) * devicePixelRatio,
+      s: (Math.random() * 6 + 4) * devicePixelRatio, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: pick(colors), heart: Math.random() < .25,
+    }));
+    let t = 0;
+    (function frame() {
+      ctx.clearRect(0, 0, W, H);
+      P.forEach(p => {
+        p.vy += .7 * devicePixelRatio; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+        if (p.heart) { ctx.font = `${p.s * 2.4}px serif`; ctx.fillText("♥", 0, 0); } else ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        ctx.restore();
+      });
+      if (++t < 150) requestAnimationFrame(frame); else c.remove();
+    })();
+  }
+  function renderXP(bump) {
+    const el = $("#xp-pill"); if (!el) return;
+    el.textContent = `${S.xp} XP`;
+    if (bump) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); setTimeout(() => el.classList.remove("bump"), 900); }
+  }
+
+  // ── Router ────────────────────────────────────────────
+  const routes = {
+    "": viewHome, learn: viewLesson, gym: viewGym, drills: viewDrills, playground: viewPlayground, cheatsheet: viewCheatsheet, notes: viewNotes, settings: viewSettings,
+  };
+  function route() {
+    const parts = location.hash.replace(/^#\/?/, "").split("/");
+    const view = routes[parts[0]] || viewHome;
+    $$(".nav a").forEach(a => a.classList.toggle("on", a.dataset.r === (parts[0] || "home")));
+    $$(".modal-back").forEach(x => { if (!x.dataset.sticky) x.remove(); });
+    app.innerHTML = "";
+    view(parts.slice(1));
+    window.scrollTo(0, 0);
+    if (["learn", "playground", "gym", "drills"].includes(parts[0])) window.PyRunner.warmUp();
+  }
+
+  // ── Home ──────────────────────────────────────────────
+  function greeting() {
+    const h = new Date().getHours();
+    return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  }
+  function viewHome() {
+    const nx = nextLesson();
+    const exDone = ALL_EX.filter(e => S.done[e.id]).length;
+    const lDone = LESSONS.filter(({ l }) => lessonDone(l)).length;
+    const started = exDone > 0;
+    const notesUnlocked = MODS.filter(modDone).length;
+    app.innerHTML = `
+      <div class="wrap">
+        <div class="hero">
+          <div class="card hero-hi">
+            <div class="eyebrow">${greeting()}${herName() ? ", " + esc(herName()) : ""}</div>
+            <h1>${started ? "Ready for the next step?" : "Let's learn to code, together."}</h1>
+            <p class="muted">${MODS.length} modules · ${LESSONS.length} lessons · ${ALL_EX.length} hands-on exercises. From your first <code>print()</code> to trees, graphs and dynamic programming, at your own pace.</p>
+            <div class="note">${esc(fmt(C.welcome))}<span class="sig">${esc(C.myName)} ♡</span></div>
+            <div class="stats">
+              <div class="stat"><b>${S.xp}</b><span>XP earned</span></div>
+              <div class="stat"><b>${streak()}</b><span>day streak</span></div>
+              <div class="stat"><b>${exDone}<small class="muted" style="font-size:.9rem">/${ALL_EX.length}</small></b><span>exercises</span></div>
+              <div class="stat"><b>${lDone}<small class="muted" style="font-size:.9rem">/${LESSONS.length}</small></b><span>lessons</span></div>
+            </div>
+          </div>
+          <div class="card continue">
+            <div class="label">${started ? "Continue where you left off" : "Start here"}</div>
+            <div class="muted small">Module ${MODS.indexOf(nx.m) + 1} · ${esc(nx.m.title)}</div>
+            <div class="ttl">${esc(nx.l.title)}</div>
+            <p class="muted" style="margin:0">${esc(nx.l.intro || "")}</p>
+            <div class="bar" style="margin-top:.4rem"><i style="width:${Math.round(modProgress(nx.m) * 100)}%"></i></div>
+            <ol class="up-next">${nx.m.lessons.map(x => `<li class="${x === nx.l ? "cur" : ""}"><span class="tick ${lessonDone(x) ? "on" : lessonPartial(x) ? "half" : ""}">${lessonDone(x) ? "✓" : ""}</span>${esc(x.title)}</li>`).join("")}</ol>
+            <a class="btn btn-primary" href="#/learn/${nx.l.id}">${started ? "Continue lesson" : "Begin the first lesson"} →</a>
+          </div>
+        </div>
+
+        <div class="side-cards">
+          <a class="card side-card" href="#/gym" style="text-decoration:none;color:inherit">
+            <h3>Brain Gym</h3>
+            <p class="muted" style="margin:0">Three fresh logic puzzles every day to sharpen how you think. ${todaysPuzzles().filter(p => S.gym[p.id] !== undefined).length}/3 done today.</p>
+          </a>
+          <a class="card side-card side-hl" href="#/drills" style="text-decoration:none;color:inherit">
+            <h3>One-line drills</h3>
+            <p class="muted" style="margin:0">Tiny tasks that make writing code feel natural. ${DRILLS.filter(d => S.drills[d.id]).length}/${DRILLS.length} done. Try 10 a day.</p>
+          </a>
+          <a class="card side-card" href="#/notes" style="text-decoration:none;color:inherit">
+            <h3>Notes from ${esc(C.myName)}</h3>
+            <p class="muted" style="margin:0">Finish a module to unlock a little note. ${notesUnlocked}/${MODS.length} unlocked.</p>
+          </a>
+        </div>
+
+        <div class="section-head"><h2>Your path</h2><span class="muted small">Go in order, or jump to anything you're curious about.</span></div>
+        ${TRACKS.map(tr => { const mods = MODS.filter(m => tr.ids.includes(m.id)); if (!mods.length) return ""; const tp = mods.reduce((a, m) => a + modProgress(m), 0) / mods.length; return `
+        <div class="track-head"><div><div class="track-part">${esc(tr.part)}</div><h3>${esc(tr.title)}</h3><p class="muted small">${esc(tr.desc)}</p></div><span class="ex-badge ${tp === 1 ? "done" : ""}">${Math.round(tp * 100)}%</span></div>
+        <div class="modules">
+          ${mods.map((m) => { const i = MODS.indexOf(m);
+            const p = modProgress(m), done = modDone(m), cur = m === nx.m && !done;
+            return `<div class="card mod ${done ? "done" : ""} ${cur ? "current" : ""}">
+              <div class="mod-top"><div class="mod-num">${done ? "✓" : i + 1}</div><div><h3>${esc(m.title)}</h3></div></div>
+              <p>${esc(m.tagline || "")}</p>
+              <div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div>
+              <details class="mod-lessons" ${cur ? "open" : ""}><summary>${m.lessons.length} lessons · ${Math.round(p * 100)}% done</summary>
+                <ol>${m.lessons.map(l => `<li><a href="#/learn/${l.id}"><span class="tick ${lessonDone(l) ? "on" : lessonPartial(l) ? "half" : ""}">${lessonDone(l) ? "✓" : ""}</span>${esc(l.title)}</a></li>`).join("")}</ol>
+              </details>
+            </div>`;
+          }).join("")}
+        </div>`; }).join("")}
+      </div>`;
+  }
+
+  // ── Lesson ────────────────────────────────────────────
+  function blockHTML(b, key) {
+    switch (b.t) {
+      case "text": return `<div class="block prose">${b.html}</div>`;
+      case "code": return `<div class="block example" data-example="${key}"><pre class="code">${hl(b.code)}</pre>${b.run ? `<div class="example-bar"><span>${b.note ? esc(b.note) : b.inputs ? "Inputs: " + esc(b.inputs.join(", ")) : "Example"}</span><span><button class="btn btn-ghost btn-sm" data-act="typeit" title="Retype it to build muscle memory">⌨ Type it yourself</button> <button class="btn btn-ghost btn-sm" data-act="try">Edit in playground</button> <button class="btn btn-sm" data-act="run-example">▶ Run</button></span></div><div class="typeit" hidden></div><div class="example-out" hidden></div>` : ""}</div>`;
+      case "analogy": return `<div class="block callout analogy"><span class="ic">Think of it like</span><div>${b.html}</div></div>`;
+      case "tip": return `<div class="block callout tip"><span class="ic">Tip</span><div>${b.html}</div></div>`;
+      case "warn": return `<div class="block callout warn"><span class="ic">Careful</span><div>${b.html}</div></div>`;
+      case "steps": return `<div class="block">${b.title ? `<div class="steps-title">${b.title}</div>` : ""}<ol class="steps">${b.items.map(i => `<li>${i}</li>`).join("")}</ol></div>`;
+      case "table": return `<div class="block tbl-wrap"><table class="tbl">${b.caption ? `<caption>${b.caption}</caption>` : ""}<thead><tr>${b.head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${b.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      case "quiz": return `<div class="block interact" data-quiz="${key}"><div class="kind">${esc(b.label || "Quick check")}</div><div class="q">${b.q}</div><div class="options">${b.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="letter">${"ABCDEF"[i]}</span><span>${o}</span></button>`).join("")}</div><div class="fb"></div></div>`;
+      case "predict": return `<div class="block interact" data-predict="${key}"><div class="kind">Predict the output</div><div class="q">What will this print? Work it out in your head first, then type your answer.</div><pre class="code">${hl(b.code)}</pre><textarea class="predict-in" placeholder="Type what you think it prints…" spellcheck="false"></textarea><button class="btn btn-sm" data-act="predict">Check my prediction</button><div class="fb"></div></div>`;
+      case "parsons": return `<div class="block interact" data-parsons="${key}"><div class="kind">${esc(b.label || "Put the code in order")}</div><div class="q">${b.q || "These lines are mixed up. Use the arrows to put them in the right order."}</div><ol class="parsons"></ol><button class="btn btn-sm" data-act="parsons">Check order</button><div class="fb"></div></div>`;
+      default: return "";
+    }
+  }
+  // Deterministic shuffle that never returns the original order.
+  function shuffled(n, seedStr) {
+    let seed = 0; for (const ch of seedStr) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = seeded(seed || 7);
+    const idx = [...Array(n).keys()];
+    for (let t = 0; t < 10; t++) {
+      for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      if (idx.some((v, i) => v !== i)) break;
+    }
+    return idx;
+  }
+
+  function viewLesson([id]) {
+    const idx = LESSONS.findIndex(x => x.l.id === id);
+    if (idx < 0) { location.hash = "#/"; return; }
+    const { l, m } = LESSONS[idx];
+    const prev = LESSONS[idx - 1], next = LESSONS[idx + 1];
+    const mi = MODS.indexOf(m);
+    app.innerHTML = `
+      <div class="wrap"><div class="lesson-layout">
+        <aside class="sidebar collapsed" id="sidebar">
+          <div class="mod-label">Module ${mi + 1} of ${MODS.length}</div>
+          <div class="mod-title" style="display:flex;justify-content:space-between;gap:.5rem;align-items:center">${esc(m.title)}<button class="btn btn-ghost btn-sm mobile-only" id="side-toggle" aria-label="Show lessons">☰</button></div>
+          <ol>${m.lessons.map(x => `<li><a href="#/learn/${x.id}" class="${x === l ? "on" : ""}"><span class="tick ${lessonDone(x) ? "on" : lessonPartial(x) ? "half" : ""}">${lessonDone(x) ? "✓" : ""}</span>${esc(x.title)}</a></li>`).join("")}</ol>
+          <div class="other-mods"><select id="mod-jump" aria-label="Jump to module">${MODS.map((x, i) => `<option value="${x.lessons[0].id}" ${x === m ? "selected" : ""}>${i + 1}. ${esc(x.title)}</option>`).join("")}</select></div>
+        </aside>
+        <article class="lesson">
+          <div class="lesson-meta"><span>Lesson ${m.lessons.indexOf(l) + 1} of ${m.lessons.length}</span><span>·</span><span>about ${l.minutes || 10} min</span>${lessonDone(l) ? `<span class="ex-badge done">Completed ✓</span>` : ""}</div>
+          <h1>${esc(l.title)}</h1>
+          <p class="lesson-intro">${l.intro || ""}</p>
+          ${l.body.map((b, i) => blockHTML(b, i)).join("")}
+          ${l.simpler ? `<details class="simpler"><summary>Still a bit confusing? Explain it another way</summary><div class="prose">${l.simpler}</div></details>` : ""}
+          ${(l.exercises || []).length ? `<h2>Your turn</h2><p class="muted">Write the code, press <b>Run</b> to try it and <b>Check</b> when you think it's right. <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> runs your code.</p>` : ""}
+          <div id="exercises"></div>
+          <div class="recap"><h3>What you learned</h3><ul>${(l.recap || []).map(r => `<li>${r}</li>`).join("")}</ul></div>
+          <div class="pager">
+            ${prev ? `<a class="btn" href="#/learn/${prev.l.id}">← ${esc(prev.l.title)}</a>` : "<span></span>"}
+            ${next ? `<a class="btn btn-primary" href="#/learn/${next.l.id}">${esc(next.l.title)} →</a>` : `<a class="btn btn-primary" href="#/">Back home</a>`}
+          </div>
+        </article>
+      </div></div>`;
+
+    $("#mod-jump").onchange = (e) => (location.hash = "#/learn/" + e.target.value);
+    const st = $("#side-toggle"); if (st) st.onclick = () => $("#sidebar").classList.toggle("collapsed");
+
+    // Examples
+    $$("[data-example]").forEach(el => {
+      const b = l.body[+el.dataset.example];
+      const out = $(".example-out", el);
+      el.addEventListener("click", async (e) => {
+        const act = e.target.closest("[data-act]")?.dataset.act;
+        if (act === "try") { S.playground = b.code; save(); location.hash = "#/playground"; }
+        if (act === "typeit") { typeIt(el, b.code, `${l.id}:${el.dataset.example}`); return; }
+        if (act !== "run-example") return;
+        out.hidden = false;
+        out.innerHTML = `<div class="out-label">Output</div><pre class="out empty">Running…</pre>`;
+        const r = await window.PyRunner.run(b.code, { inputs: b.inputs || [] });
+        out.innerHTML = outputHTML(r);
+      });
+    });
+
+    // Quizzes
+    $$("[data-quiz]").forEach(el => {
+      const k = `${l.id}:${el.dataset.quiz}`;
+      const b = l.body[+el.dataset.quiz];
+      const show = (i, fresh) => {
+        $$(".opt", el).forEach((o, j) => { o.disabled = true; if (j === b.answer) o.classList.add("right"); else if (j === i) o.classList.add("wrong"); });
+        const ok = i === b.answer;
+        $(".fb", el).innerHTML = `<div class="feedback ${ok ? "good" : "bad"}"><b>${ok ? "Correct!" : "Not quite."}</b> ${b.explain}</div>`;
+        if (fresh) {
+          S.quiz[k] = i;
+          if (ok) { addXP(5); hit(); toast(pick(C.quizRight), 5); } else { miss(); save(); }
+        }
+        if (!ok) $(".fb", el).insertAdjacentHTML("beforeend", `<button class="btn btn-ghost btn-sm" data-retry style="margin-top:.4rem">Try again</button>`);
+      };
+      if (S.quiz[k] !== undefined) show(S.quiz[k], false);
+      el.addEventListener("click", (e) => {
+        if (e.target.closest("[data-retry]")) { $$(".opt", el).forEach(o => { o.disabled = false; o.classList.remove("right", "wrong"); }); $(".fb", el).innerHTML = ""; delete S.quiz[k]; save(); return; }
+        const o = e.target.closest(".opt"); if (!o || o.disabled) return;
+        show(+o.dataset.i, true);
+      });
+    });
+
+    // Predictions
+    const norm = s => String(s).replace(/\r/g, "").split("\n").map(x => x.trimEnd()).join("\n").trim();
+    $$("[data-predict]").forEach(el => {
+      const k = `${l.id}:${el.dataset.predict}`;
+      const b = l.body[+el.dataset.predict];
+      const ta = $("textarea", el);
+      const show = (guess, fresh) => {
+        const ok = norm(guess) === norm(b.answer);
+        $(".fb", el).innerHTML = `<div class="feedback ${ok ? "good" : "bad"}"><b>${ok ? "Spot on!" : "Not quite. Here's what Python prints:"}</b>${ok ? "" : `<pre class="out" style="margin:.4rem 0">${esc(b.answer)}</pre>`}<div style="margin-top:.3rem">${b.explain}</div></div>`;
+        if (fresh) { S.predict[k] = { guess, ok }; if (ok) { addXP(10); hit(); toast(pick(C.predictRight), 10); } else { miss(); save(); } }
+      };
+      if (S.predict[k]) { ta.value = S.predict[k].guess; show(S.predict[k].guess, false); }
+      $("[data-act=predict]", el).onclick = () => { if (!ta.value.trim()) { ta.focus(); return; } show(ta.value, !S.predict[k] || !S.predict[k].ok); };
+    });
+
+    // Parsons (order the lines)
+    $$("[data-parsons]").forEach(el => {
+      const k = `${l.id}:${el.dataset.parsons}`;
+      const b = l.body[+el.dataset.parsons];
+      let order = (S.predict[k] && S.predict[k].order) || shuffled(b.lines.length, k);
+      const list = $(".parsons", el);
+      const draw = () => {
+        list.innerHTML = order.map((li, pos) => `<li><pre class="pl">${hl(b.lines[li]) || " "}</pre><span class="pbtns"><button class="btn btn-ghost btn-sm" data-mv="-1" data-pos="${pos}" ${pos === 0 ? "disabled" : ""} aria-label="Move up">↑</button><button class="btn btn-ghost btn-sm" data-mv="1" data-pos="${pos}" ${pos === order.length - 1 ? "disabled" : ""} aria-label="Move down">↓</button></span></li>`).join("");
+      };
+      draw();
+      const show = (fresh) => {
+        const ok = order.every((v, i) => b.lines[v] === b.lines[i]);
+        $(".fb", el).innerHTML = `<div class="feedback ${ok ? "good" : "bad"}"><b>${ok ? "Perfect order!" : "Not quite. Think about what has to exist before each line can run."}</b>${ok ? `<div style="margin-top:.3rem">${b.explain || ""}</div>` : ""}</div>`;
+        if (ok) list.classList.add("solved");
+        if (fresh) { const first = !S.predict[k] || !S.predict[k].ok; S.predict[k] = { order, ok }; if (ok && first) { addXP(10); hit(); toast(pick(C.orderRight || C.predictRight), 10); } else { if (!ok) miss(); save(); } }
+      };
+      if (S.predict[k] && S.predict[k].ok) show(false);
+      el.addEventListener("click", (e) => {
+        const mv = e.target.closest("[data-mv]");
+        if (mv) { const p = +mv.dataset.pos, q = p + +mv.dataset.mv; [order[p], order[q]] = [order[q], order[p]]; list.classList.remove("solved"); $(".fb", el).innerHTML = ""; draw(); return; }
+        if (e.target.closest("[data-act=parsons]")) show(true);
+      });
+    });
+
+    // Exercises
+    const host = $("#exercises");
+    (l.exercises || []).forEach((ex, i) => host.appendChild(exerciseCard(ex, i, l, m)));
+  }
+
+  function typeIt(el, target, key) {
+    const box = $(".typeit", el);
+    if (!box.hidden) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `<div class="typeit-head"><b>Type it yourself.</b> <span class="muted small">Copy the code above by typing it (no pasting!). Typing real code is how your fingers learn it.</span></div><div class="typeit-ed"></div><div class="typeit-status muted small">Start typing…</div>`;
+    const norm = (x) => x.replace(/\r/g, "").split("\n").map(r => r.trimEnd()).join("\n").replace(/\n+$/, "");
+    const want = norm(target);
+    const status = $(".typeit-status", box);
+    const ed = window.Editor.create($(".typeit-ed", box), {
+      value: "", autoPair: false, minLines: Math.min(target.split("\n").length, 8),
+      onChange: (v) => {
+        const got = norm(v);
+        if (got === want) {
+          status.innerHTML = `<b style="color:var(--ok)">Perfect, every character matches!</b>`;
+          if (!S.typed[key]) { S.typed[key] = true; addXP(3); hit(); toast(pick(C.typedRight || C.orderRight), 3); }
+          return;
+        }
+        let i = 0; while (i < got.length && got[i] === want[i]) i++;
+        if (i === got.length) { status.innerHTML = `<span style="color:var(--ok)">✓ Matches so far</span> (${got.length} of ${want.length} characters)`; return; }
+        const before = got.slice(0, i); const line = before.split("\n").length; const col = i - before.lastIndexOf("\n");
+        const show = (c) => c === undefined ? "nothing (it should end here)" : c === "\n" ? "a new line" : c === " " ? "a space" : `<code>${esc(c)}</code>`;
+        status.innerHTML = `<span style="color:var(--err)">Line ${line}, character ${col}:</span> should be ${show(want[i])}, but you typed ${show(got[i])}.`;
+      },
+    });
+    ed.focus();
+  }
+
+  function outputHTML(r, { hideEmpty } = {}) {
+    let h = "";
+    if (r.output || !r.error) h += `<div><div class="out-label">Output</div><pre class="out ${r.output ? "" : "empty"}">${r.output ? esc(r.output) : "(nothing was printed)"}</pre></div>`;
+    if (r.error) h += `<div class="err-box">${window.ErrorHelp.explain(r.error)}</div>`;
+    return h;
+  }
+
+  const SNIPS = [
+    ["print()", "print(|)", "Show something on screen"],
+    ["x = …", "name = |", "Make a variable (rename 'name')"],
+    ["if", "if |:\n    ", "Do something only when a condition is true"],
+    ["elif", "elif |:\n    ", "Another condition to check"],
+    ["else", "else:\n    |", "What to do otherwise"],
+    ["for … in", "for item in |:\n    ", "Repeat for each item in a list or string"],
+    ["for … range", "for i in range(|):\n    ", "Repeat a number of times"],
+    ["while", "while |:\n    ", "Repeat while a condition is true"],
+    ["def", "def name(|):\n    ", "Make a function (rename 'name')"],
+    ["return", "return |", "Give a value back from a function"],
+    ["[ ]", "[|]", "A list"],
+    ["{ }", "{|}", "A dictionary or set"],
+    ['f"…"', 'f"|"', "Text with {variables} inside"],
+    ["len()", "len(|)", "How many items / characters"],
+    [".append()", ".append(|)", "Add to the end of a list"],
+    ["input()", 'input("|")', "Ask the user to type something"],
+  ];
+  function snippetBar(editor) {
+    const bar = document.createElement("div");
+    bar.className = "snips";
+    bar.innerHTML = `<span class="snips-label">Insert:</span>` + SNIPS.map(([label, , tip], i) => `<button class="snip" data-snip="${i}" title="${esc(tip)}">${esc(label)}</button>`).join("");
+    bar.addEventListener("click", (e) => { const b = e.target.closest("[data-snip]"); if (b) editor.insert(SNIPS[+b.dataset.snip][1]); });
+    return bar;
+  }
+
+  // "Build it with me" coach panel
+  function coachPanel(ex, onUse) {
+    const steps = window.Coach.steps(ex.solution, ex.starter);
+    const panel = document.createElement("div");
+    panel.className = "coach"; panel.hidden = true;
+    let cur = steps.findIndex(x => !x.inStarter); if (cur < 0) cur = 0;
+    const shown = new Set();
+    const draw = () => {
+      panel.innerHTML = `
+        <div class="coach-head"><div><b>Build it with me</b><span class="muted small"> · step ${cur + 1} of ${steps.length}</span></div><button class="btn btn-ghost btn-sm" data-c="close" aria-label="Close coach">✕</button></div>
+        <p class="muted small" style="margin:.2rem 0 .7rem">Here's the plan in plain English. Type each step into the editor yourself, one line at a time. Press <b>Run</b> whenever you like to see what you have so far.</p>
+        <ol class="coach-plan">${steps.map((st, i) => `
+          <li class="${i === cur ? "cur" : i < cur ? "past" : ""} ${st.inStarter ? "given" : ""}" data-c="go" data-i="${i}">
+            <div class="cs-text">${st.html}${st.inStarter ? ` <span class="ex-badge">already in your code</span>` : ""}</div>
+            ${i === cur ? `${st.where ? `<div class="cs-where">${st.where}</div>` : ""}
+              ${shown.has(i) ? `<pre class="code cs-code">${hl(st.code)}</pre>` : `<button class="btn btn-sm" data-c="show">Show me the code for this step</button>`}` : ""}
+          </li>`).join("")}</ol>
+        <div class="coach-nav"><button class="btn btn-sm" data-c="prev" ${cur === 0 ? "disabled" : ""}>← Previous step</button>${cur < steps.length - 1 ? `<button class="btn btn-sm btn-primary" data-c="next">I typed it, next step →</button>` : `<span class="small" style="color:var(--ok);font-weight:600">That's the whole plan! Now press <b>Check my answer</b>.</span>`}</div>`;
+    };
+    panel.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-c]"); if (!t) return;
+      const c = t.dataset.c;
+      if (c === "close") { panel.hidden = true; return; }
+      if (c === "show") { shown.add(cur); onUse("peek"); }
+      else if (c === "next") cur = Math.min(steps.length - 1, cur + 1);
+      else if (c === "prev") cur = Math.max(0, cur - 1);
+      else if (c === "go") { if (+t.dataset.i === cur) return; cur = +t.dataset.i; }
+      draw();
+    });
+    draw();
+    return { el: panel, open() { panel.hidden = false; onUse("open"); panel.scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
+  }
+
+  function exKind(ex) {
+    if (/^Fix the bug/i.test(ex.title)) return { cls: "bug", label: "Fix the bug" };
+    if (/^Make it fast/i.test(ex.title)) return { cls: "fast", label: "Make it fast" };
+    return null;
+  }
+  function exerciseCard(ex, i, l, m) {
+    const card = document.createElement("section");
+    card.className = "card ex"; card.id = "ex-" + ex.id;
+    const total = l.exercises.length;
+    const hasInputs = (ex.inputs && ex.inputs.length) || /\binput\s*\(/.test(ex.starter + ex.solution);
+    card.innerHTML = `
+      <div class="ex-head"><div><div class="ex-tag">Exercise ${i + 1} of ${total}${exKind(ex) ? ` <span class="kind-tag k-${exKind(ex).cls}">${exKind(ex).label}</span>` : ""}</div><h3>${esc(ex.title.replace(/^(Fix the bug|Make it fast)\s*:\s*/i, ""))}</h3></div><span class="ex-badge ${S.done[ex.id] ? "done" : ""}">${S.done[ex.id] ? "Solved ✓" : "To do"}</span></div>
+      <div class="ex-prompt prose">${ex.prompt}</div>
+      <div class="hints"></div>
+      <div class="ex-work">
+        <div class="ed-host"></div>
+        <div class="inputs-box" ${hasInputs ? "" : "hidden"}><label>Inputs for Run, one per line ${ex.inputs ? "(Check uses its own test inputs)" : ""}</label><textarea spellcheck="false">${esc((ex.inputs || []).join("\n"))}</textarea></div>
+        <div class="ex-tools">
+          <button class="btn btn-sm" data-act="run">▶ Run</button>
+          <button class="btn btn-sm btn-ok" data-act="check">Check my answer</button>
+          <span class="spacer"></span>
+          <button class="btn btn-sm btn-coach" data-act="coach" title="Break it into small steps in plain English">🧭 Build it with me</button>
+          <button class="btn btn-ghost btn-sm" data-act="hint"></button>
+          <button class="btn btn-ghost btn-sm" data-act="solution"></button>
+          <button class="btn btn-ghost btn-sm" data-act="reset" title="Start over with the original code">Reset</button>
+        </div>
+      </div>
+      <div class="ex-result" aria-live="polite"></div>
+      <div class="sol-host"></div>`;
+
+    const editor = window.Editor.create($(".ed-host", card), {
+      value: S.code[ex.id] ?? ex.starter ?? "",
+      onRun: () => run(),
+      onChange: (v) => { S.code[ex.id] = v; save(); inBox.hidden = !(hasInputs || /\binput\s*\(/.test(v)); },
+    });
+    const inBox = $(".inputs-box", card);
+    $(".ed-host", card).after(snippetBar(editor));
+    const coach = coachPanel(ex, () => { S.coach[ex.id] = true; save(); });
+    $(".ex-work", card).before(coach.el);
+    const res = $(".ex-result", card);
+    const hintsEl = $(".hints", card);
+    const hintBtn = $("[data-act=hint]", card);
+    const solBtn = $("[data-act=solution]", card);
+    const badge = $(".ex-badge", card);
+
+    function refreshTools() {
+      const used = S.hints[ex.id] || 0, n = (ex.hints || []).length;
+      hintBtn.textContent = used >= n ? "No more hints" : `Hint (${n - used} left)`;
+      hintBtn.disabled = used >= n;
+      const unlocked = S.done[ex.id] || (S.attempts[ex.id] || 0) >= 3 || used >= n;
+      solBtn.textContent = unlocked ? "Show solution" : `Solution unlocks after ${3 - (S.attempts[ex.id] || 0)} more ${3 - (S.attempts[ex.id] || 0) === 1 ? "try" : "tries"}`;
+      solBtn.disabled = !unlocked;
+      hintsEl.innerHTML = (ex.hints || []).slice(0, used).map((h, j) => `<div class="hint"><b>Hint ${j + 1}:</b> ${h}</div>`).join("");
+    }
+    refreshTools();
+
+    const inputs = () => inBox.hidden ? [] : $("textarea", inBox).value.split("\n").filter((x, j, a) => j < a.length - 1 || x !== "");
+    async function run() {
+      res.innerHTML = `<pre class="out empty">Running…</pre>`;
+      const r = await window.PyRunner.run(editor.value, { inputs: inputs() });
+      res.innerHTML = outputHTML(r);
+      if (r.error) res.insertAdjacentHTML("afterbegin", `<div class="muted small">${esc(fmt(pick(C.encourage)))}</div>`);
+    }
+    async function check() {
+      res.innerHTML = `<pre class="out empty">Checking…</pre>`;
+      const r = await window.PyRunner.run(editor.value, { tests: ex.tests, inputs: ex.inputs || [] });
+      if (r.error?.type === "Timeout" && exKind(ex)?.cls === "fast") {
+        res.innerHTML = `<div class="verdict fail"><b>Too slow (over 10 seconds).</b><span class="encourage">Your idea may be correct, but it's doing far too much work for big inputs. Look for repeated work you can remove: a set or dictionary for lookups, sorting first, or two pointers. The lesson's template shows the fast pattern.</span></div>`;
+        S.attempts[ex.id] = (S.attempts[ex.id] || 0) + 1; save(); miss(); refreshTools(); return;
+      }
+      if (["Timeout", "LoadError", "Busy", "InternalError"].includes(r.error?.type)) { res.innerHTML = outputHTML(r); return; }
+      S.attempts[ex.id] = (S.attempts[ex.id] || 0) + 1;
+      const passed = !r.error && r.test && r.test.passed;
+      let h = "";
+      if (passed) {
+        const wasDone = S.done[ex.id];
+        const first = S.attempts[ex.id] === 1 && !(S.hints[ex.id] > 0) && !S.coach[ex.id];
+        const praise = pick(first ? C.firstTry : C.afterStruggle);
+        h += `<div class="verdict pass"><b>${first ? "Correct on the first try!" : "Correct!"}</b> ${wasDone ? "Still works perfectly." : esc(fmt(praise))}</div>`;
+        if (!wasDone) {
+          S.done[ex.id] = true;
+          if (first) S.firstTry[ex.id] = true;
+          const xp = S.sawSolution[ex.id] ? 5 : first ? 30 : 20;
+          addXP(xp);
+          const pool = first ? C.firstTry : C.afterStruggle;
+          let second = pick(pool); for (let t = 0; t < 5 && second === praise; t++) second = pick(pool);
+          toast(second, xp); // a second, different compliment pops up in the corner
+          hit();
+          if (first) confetti();
+          confettiIfBig(l, m);
+          refreshSidebar(l);
+        }
+        badge.textContent = "Solved ✓"; badge.classList.add("done");
+      } else {
+        const msg = r.error ? "" : (r.test && r.test.message) || "Not quite yet.";
+        miss();
+        h += `<div class="verdict fail"><b>Not yet.</b>${msg ? `<pre>${esc(msg)}</pre>` : ""}<span class="encourage">${esc(fmt(pick(C.encourage)))}</span></div>`;
+        save();
+      }
+      res.innerHTML = h + outputHTML(r);
+      if (C.helpLink && !passed && S.attempts[ex.id] >= 3) {
+        const text = `Hey ${C.myName}, I'm stuck on "${ex.title}" (${l.title}). My code:\n\n${editor.value}`;
+        res.insertAdjacentHTML("beforeend", `<div class="help-line">Still stuck? <a href="${C.helpLink}${encodeURIComponent(text)}" target="_blank" rel="noopener">Send your code to ${esc(C.myName)}</a></div>`);
+      }
+      refreshTools();
+    }
+
+    card.addEventListener("click", (e) => {
+      const act = e.target.closest("[data-act]")?.dataset.act;
+      if (act === "run") run();
+      else if (act === "check") check();
+      else if (act === "coach") { coach.el.hidden ? coach.open() : (coach.el.hidden = true); }
+      else if (act === "hint") { S.hints[ex.id] = (S.hints[ex.id] || 0) + 1; save(); refreshTools(); }
+      else if (act === "reset") { if (confirm("Reset this exercise to the original starter code?")) { editor.value = ex.starter || ""; S.code[ex.id] = editor.value; save(); res.innerHTML = ""; } }
+      else if (act === "solution") {
+        const host = $(".sol-host", card);
+        if (host.innerHTML) { host.innerHTML = ""; return; }
+        if (!S.done[ex.id]) { S.sawSolution[ex.id] = true; save(); }
+        host.innerHTML = `<div class="solution"><h4>One way to solve it</h4><pre class="code">${hl(ex.solution)}</pre><div class="prose">${ex.explain || ""}</div><button class="btn btn-sm" data-act="copy-sol">Put this in my editor</button></div>`;
+      } else if (act === "copy-sol") { editor.value = ex.solution; S.code[ex.id] = ex.solution; save(); editor.focus(); }
+    });
+    return card;
+  }
+
+  function refreshSidebar(cur) {
+    $$("#sidebar li a").forEach(a => {
+      const les = LESSONS.find(x => "#/learn/" + x.l.id === a.getAttribute("href"));
+      const t = a.querySelector(".tick"); if (!les || !t) return;
+      t.className = "tick " + (lessonDone(les.l) ? "on" : lessonPartial(les.l) ? "half" : "");
+      t.textContent = lessonDone(les.l) ? "✓" : "";
+    });
+  }
+  function confettiIfBig(l, m) {
+    if (lessonDone(l) && !S.lessons[l.id]) {
+      S.lessons[l.id] = true; save();
+      setTimeout(() => { confetti(); toast(pick(C.lessonDone)); }, 600);
+    }
+    if (modDone(m) && !S.modules[m.id]) {
+      S.modules[m.id] = true; save();
+      const note = (C.moduleNotes || {})[m.id] || C.defaultModuleNote;
+      setTimeout(() => {
+        confetti();
+        modal(`<div class="heart">♥</div><h2>Module complete!</h2><p class="muted">You finished <b>${esc(m.title)}</b>. ${esc(C.myName)} left you a note:</p><div class="note">${esc(fmt(note))}<span class="sig">${esc(C.myName)} ♡</span></div><div style="margin-top:1.2rem;display:flex;gap:.6rem;justify-content:center"><a class="btn" href="#/notes" data-close>All notes</a><button class="btn btn-primary" data-close>Keep going</button></div>`,
+          (back, close) => $$("[data-close]", back).forEach(b => b.addEventListener("click", close)));
+      }, 1400);
+    }
+  }
+
+  // ── Brain Gym ─────────────────────────────────────────
+  const GYM = window.GYM || [];
+  function seeded(seed) { let s = seed; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; }
+  function todaysPuzzles() {
+    if (!GYM.length) return [];
+    const t = today().replaceAll("-", "");
+    const rnd = seeded(+t);
+    const byLvl = [1, 2, 3].map(v => GYM.filter(p => p.level === v));
+    return byLvl.map(list => list.length ? list[Math.floor(rnd() * list.length)] : null).filter(Boolean);
+  }
+  let gymFilter = "all";
+  function puzzleHTML(p) {
+    return `<div class="card interact puzzle" data-pz="${p.id}">
+      <div class="meta"><span class="lvl">${[1, 2, 3].map(v => `<i class="${v <= p.level ? "on" : ""}"></i>`).join("")}</span><span>${esc(p.kind)}</span>${S.gym[p.id] === true ? `<span class="ex-badge done">Solved ✓</span>` : ""}</div>
+      <div class="q">${p.q}</div>
+      ${p.code ? `<pre class="code">${hl(p.code)}</pre>` : ""}
+      ${p.options ? `<div class="options">${p.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="letter">${"ABCDEF"[i]}</span><span>${o}</span></button>`).join("")}</div>`
+        : `<textarea class="predict-in" placeholder="Type exactly what it prints…" spellcheck="false"></textarea><button class="btn btn-sm" data-act="pz-check">Check</button>`}
+      <div class="fb"></div></div>`;
+  }
+  function bindPuzzles(root) {
+    const norm = s => String(s).split("\n").map(x => x.trimEnd()).join("\n").trim();
+    $$("[data-pz]", root).forEach(el => {
+      const p = GYM.find(x => x.id === el.dataset.pz);
+      const finish = (ok, fresh) => {
+        $(".fb", el).innerHTML = `<div class="feedback ${ok ? "good" : "bad"}"><b>${ok ? "Yes!" : "Not quite."}</b>${!ok && p.output !== undefined ? ` It prints:<pre class="out" style="margin:.4rem 0">${esc(p.output)}</pre>` : ""} <div style="margin-top:.3rem">${p.explain}</div></div>`;
+        if (fresh && S.gym[p.id] === undefined) { S.gym[p.id] = ok; if (ok) { addXP(10 * p.level); hit(); toast(pick(C.puzzleRight), 10 * p.level); } else { miss(); save(); } }
+      };
+      el.addEventListener("click", (e) => {
+        const o = e.target.closest(".opt");
+        if (o && !o.disabled) {
+          const i = +o.dataset.i;
+          $$(".opt", el).forEach((x, j) => { x.disabled = true; if (j === p.answer) x.classList.add("right"); else if (j === i) x.classList.add("wrong"); });
+          finish(i === p.answer, true);
+        }
+        if (e.target.closest("[data-act=pz-check]")) {
+          const v = $("textarea", el).value; if (!v.trim()) return;
+          finish(norm(v) === norm(p.output), true);
+        }
+      });
+    });
+  }
+  function viewGym() {
+    const daily = todaysPuzzles();
+    const kinds = ["all", ...new Set(GYM.map(p => p.kind))];
+    const solved = GYM.filter(p => S.gym[p.id] === true).length;
+    app.innerHTML = `<div class="wrap narrow">
+      <h1>Brain Gym</h1>
+      <p class="lesson-intro">Programming is mostly thinking. These puzzles train the logical muscles: spotting patterns, reasoning step by step, and running code in your head. ${solved}/${GYM.length} solved.</p>
+      <h2>Today's three</h2>
+      <div class="puzzles" id="daily">${daily.map(puzzleHTML).join("") || `<div class="empty-state">No puzzles yet.</div>`}</div>
+      <div class="section-head"><h2>All puzzles</h2></div>
+      <div class="filters">${kinds.map(k => `<button class="chip ${k === gymFilter ? "on" : ""}" data-k="${k}">${k}</button>`).join("")}</div>
+      <div class="puzzles" id="all"></div>
+    </div>`;
+    bindPuzzles($("#daily"));
+    const drawAll = () => {
+      const list = GYM.filter(p => gymFilter === "all" || p.kind === gymFilter).sort((a, b) => a.level - b.level);
+      $("#all").innerHTML = list.map(puzzleHTML).join("");
+      bindPuzzles($("#all"));
+    };
+    drawAll();
+    $(".filters").onclick = (e) => { const c = e.target.closest(".chip"); if (!c) return; gymFilter = c.dataset.k; $$(".chip").forEach(x => x.classList.toggle("on", x === c)); drawAll(); };
+  }
+
+  // ── One-line drills ───────────────────────────────────
+  const DRILLS = window.DRILLS || [];
+  let drillTopic = null, drillId = null;
+  function viewDrills() {
+    const topics = [...new Set(DRILLS.map(d => d.topic))];
+    const doneN = DRILLS.filter(d => S.drills[d.id]).length;
+    const inTopic = (t) => DRILLS.filter(d => !t || d.topic === t);
+    if (!drillId || !DRILLS.find(d => d.id === drillId)) {
+      const list = inTopic(drillTopic);
+      drillId = (list.find(d => !S.drills[d.id]) || list[0] || {}).id;
+    }
+    const d = DRILLS.find(x => x.id === drillId);
+    const list = inTopic(drillTopic);
+    app.innerHTML = `<div class="wrap narrow">
+      <h1>One-line drills</h1>
+      <p class="lesson-intro">Writing code is a muscle, and muscles grow with small, repeated reps. Each drill asks for <b>just one line</b>. Try 10 a day. ${doneN}/${DRILLS.length} done.</p>
+      <div class="bar" style="margin-bottom:1rem"><i style="width:${DRILLS.length ? Math.round(doneN / DRILLS.length * 100) : 0}%"></i></div>
+      <div class="filters">${[null, ...topics].map(t => { const ds = inTopic(t); const dn = ds.filter(x => S.drills[x.id]).length; return `<button class="chip ${t === drillTopic ? "on" : ""}" data-t="${t ? esc(t) : ""}">${t ? esc(t) : "All"} <span class="chip-n">${dn}/${ds.length}</span></button>`; }).join("")}</div>
+      ${d ? `<section class="card ex drill" id="drill">
+        <div class="ex-head"><div><div class="ex-tag">${esc(d.topic)} · drill ${list.indexOf(d) + 1} of ${list.length} <span class="lvl" style="margin-left:.3rem">${[1, 2, 3].map(v => `<i class="${v <= (d.level || 1) ? "on" : ""}"></i>`).join("")}</span></div><h3 class="drill-task">${d.task}</h3></div><span class="ex-badge ${S.drills[d.id] ? "done" : ""}">${S.drills[d.id] ? "Done ✓" : "To do"}</span></div>
+        ${d.setup ? `<div class="ex-prompt"><div class="out-label">Already written for you</div><pre class="code">${hl(d.setup)}</pre></div>` : ""}
+        <div class="hints"></div>
+        <div class="ex-work"><div class="ed-host"></div>
+          <div class="ex-tools"><button class="btn btn-sm btn-ok" data-act="check">Check</button><button class="btn btn-sm" data-act="run">▶ Run</button><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="hint">Hint</button><button class="btn btn-ghost btn-sm" data-act="answer"></button><button class="btn btn-sm btn-primary" data-act="next">Next drill →</button></div></div>
+        <div class="ex-result" aria-live="polite"></div>
+      </section>
+      <div class="drill-dots">${list.map(x => `<button class="dot-btn ${S.drills[x.id] ? "on" : ""} ${x === d ? "cur" : ""}" data-go="${x.id}" title="${esc(x.task.replace(/<[^>]+>/g, ""))}">${list.indexOf(x) + 1}</button>`).join("")}</div>` : `<div class="empty-state">No drills yet.</div>`}
+    </div>`;
+    $(".filters").onclick = (e) => { const c = e.target.closest(".chip"); if (!c) return; drillTopic = c.dataset.t || null; drillId = null; viewDrills(); };
+    $$(".dot-btn").forEach(b => b.onclick = () => { drillId = b.dataset.go; viewDrills(); });
+    if (!d) return;
+    const card = $("#drill");
+    const pre = d.setup ? d.setup + "\n" : "";
+    const offset = pre ? pre.split("\n").length - 1 : 0;
+    const key = "drill:" + d.id;
+    const ed = window.Editor.create($(".ed-host", card), { value: S.code[key] ?? d.starter ?? "", minLines: 3, onRun: () => check(), onChange: (v) => { S.code[key] = v; save(); } });
+    $(".ed-host", card).after(snippetBar(ed));
+    const res = $(".ex-result", card);
+    const ansBtn = $("[data-act=answer]", card);
+    const tries = () => S.drillTries[d.id] || 0;
+    const refresh = () => { const open = S.drills[d.id] || tries() >= 2; ansBtn.disabled = !open; ansBtn.textContent = open ? "Show answer" : "Answer unlocks after 2 tries"; };
+    refresh();
+    const fixLine = (r) => { if (r.error && r.error.line) r.error.line = r.error.line > offset ? r.error.line - offset : null; return r; };
+    async function run() { res.innerHTML = `<pre class="out empty">Running…</pre>`; res.innerHTML = outputHTML(fixLine(await window.PyRunner.run(pre + ed.value, { inputs: d.inputs || [] }))); }
+    async function check() {
+      if (!ed.value.trim()) { ed.focus(); res.innerHTML = `<div class="muted small">Type your line in the editor first. Stuck? Press <b>Hint</b>.</div>`; return; }
+      res.innerHTML = `<pre class="out empty">Checking…</pre>`;
+      const r = fixLine(await window.PyRunner.run(pre + ed.value, { tests: d.tests, inputs: d.inputs || [] }));
+      if (["Timeout", "LoadError", "Busy", "InternalError"].includes(r.error?.type)) { res.innerHTML = outputHTML(r); return; }
+      const ok = !r.error && r.test && r.test.passed;
+      if (ok) {
+        const fresh = !S.drills[d.id];
+        res.innerHTML = `<div class="verdict pass"><b>Correct!</b> ${esc(fmt(pick(tries() === 0 ? C.firstTry : C.afterStruggle)))}</div>` + outputHTML(r);
+        if (fresh) { S.drills[d.id] = true; addXP(5); hit(); toast(pick(C.quizRight), 5); $(".ex-badge", card).textContent = "Done ✓"; $(".ex-badge", card).classList.add("done"); $(`[data-go="${d.id}"]`)?.classList.add("on"); }
+        $("[data-act=next]", card).focus();
+      } else {
+        S.drillTries[d.id] = tries() + 1; save(); miss();
+        res.innerHTML = `<div class="verdict fail"><b>Not yet.</b>${r.test && r.test.message ? `<pre>${esc(r.test.message)}</pre>` : ""}<span class="encourage">${esc(fmt(pick(C.encourage)))}</span></div>` + outputHTML(r);
+      }
+      refresh();
+    }
+    card.addEventListener("click", (e) => {
+      const act = e.target.closest("[data-act]")?.dataset.act;
+      if (act === "check") check();
+      else if (act === "run") run();
+      else if (act === "hint") $(".hints", card).innerHTML = `<div class="hint"><b>Hint:</b> ${d.hint}</div>`;
+      else if (act === "answer") $(".hints", card).innerHTML = `<div class="solution" style="margin:0"><h4>Answer</h4><pre class="code">${hl(d.solution)}</pre><div class="prose">${d.explain || ""}</div><p class="small muted" style="margin:.4rem 0 0">Now type it yourself in the editor. That's how it sticks.</p></div>`;
+      else if (act === "next") { const i = list.indexOf(d); const nx = list.slice(i + 1).find(x => !S.drills[x.id]) || list[i + 1] || list.find(x => !S.drills[x.id]); drillId = nx ? nx.id : list[0].id; viewDrills(); window.scrollTo(0, 0); setTimeout(() => $("#drill .ed-ta")?.focus(), 50); }
+    });
+    ed.focus();
+  }
+
+  // ── Playground ────────────────────────────────────────
+  const SNIPPETS = {
+    "Hello": `name = "world"\nprint(f"Hello, {name}!")`,
+    "Guess the number": `import random\n\nsecret = random.randint(1, 10)\nguesses = [3, 7, 5, 9, 1, 2, 4, 6, 8, 10]  # pretend guesses\n\nfor tries, g in enumerate(guesses, start=1):\n    if g == secret:\n        print(f"{g} is right! Found it in {tries} tries.")\n        break\n    print(g, "is too", "low" if g < secret else "high")`,
+    "Times table": `n = 7\nfor i in range(1, 11):\n    print(f"{n} x {i:>2} = {n * i:>3}")`,
+    "Ask a question": `name = input("What's your name? ")\nprint("Nice to meet you,", name)`,
+  };
+  function viewPlayground() {
+    app.innerHTML = `<div class="wrap">
+      <div class="narrow" style="max-width:980px">
+        <h1>Playground</h1>
+        <p class="lesson-intro">A free space to experiment. Nothing is checked here, so break things, try ideas, and see what happens. Your code is saved automatically.</p>
+        <div class="card pg">
+          <div class="ex-tools" style="border-top:0;border-bottom:1px solid var(--line-2)">
+            <button class="btn btn-sm btn-primary" id="pg-run">▶ Run</button>
+            <button class="btn btn-ghost btn-sm" id="pg-clear">Clear</button>
+            <span class="spacer"></span>
+            <select id="pg-snip" class="btn btn-sm" aria-label="Load an example"><option value="">Load an example…</option>${Object.keys(SNIPPETS).map(k => `<option>${k}</option>`).join("")}</select>
+          </div>
+          <div id="pg-ed"></div>
+          <div class="inputs-box"><label>Inputs, one per line (used by input())</label><textarea id="pg-in" spellcheck="false" placeholder="e.g. Ananya"></textarea></div>
+          <div class="ex-result" id="pg-out"></div>
+        </div>
+      </div></div>`;
+    const ed = window.Editor.create($("#pg-ed"), { value: S.playground || SNIPPETS.Hello, minLines: 14, onRun: () => go(), onChange: (v) => { S.playground = v; save(); } });
+    const go = async () => {
+      $("#pg-out").innerHTML = `<pre class="out empty">Running…</pre>`;
+      const lines = $("#pg-in").value.split("\n"); if (lines[lines.length - 1] === "") lines.pop();
+      $("#pg-out").innerHTML = outputHTML(await window.PyRunner.run(ed.value, { inputs: lines }));
+    };
+    $("#pg-run").onclick = go;
+    $("#pg-clear").onclick = () => { ed.value = ""; S.playground = ""; save(); $("#pg-out").innerHTML = ""; ed.focus(); };
+    $("#pg-snip").onchange = (e) => { if (!e.target.value) return; ed.value = SNIPPETS[e.target.value]; S.playground = ed.value; save(); e.target.value = ""; };
+  }
+
+  // ── Cheat sheet ───────────────────────────────────────
+  function viewCheatsheet() {
+    const secs = window.CHEATSHEET || [];
+    app.innerHTML = `<div class="wrap"><h1>Cheat sheet</h1><p class="lesson-intro">Everything important on one page. Come back here whenever you forget how something works.</p>
+      <div class="sheet">${secs.map(s => `<div class="card sheet-sec"><h3>${esc(s.title)}</h3>${s.rows.map(([code, note]) => `<div class="sheet-row"><pre class="code" style="padding:.45rem .6rem">${hl(code)}</pre><div>${note}</div></div>`).join("")}</div>`).join("")}</div></div>`;
+  }
+
+  // ── Notes ─────────────────────────────────────────────
+  function viewNotes() {
+    app.innerHTML = `<div class="wrap"><h1>Notes from ${esc(C.myName)}</h1><p class="lesson-intro">A note unlocks every time you finish a module.</p>
+      <div class="notes-grid">${MODS.map((m, i) => modDone(m)
+        ? `<div class="card love">${esc(fmt((C.moduleNotes || {})[m.id] || C.defaultModuleNote))}<span class="from">Module ${i + 1}: ${esc(m.title)} · ${esc(C.myName)} ♡</span></div>`
+        : `<div class="card love locked"><b>Module ${i + 1}: ${esc(m.title)}</b><br>Locked. Finish this module to read it. (${Math.round(modProgress(m) * 100)}% done)</div>`).join("")}</div></div>`;
+  }
+
+  // ── Settings ──────────────────────────────────────────
+  function viewSettings() {
+    app.innerHTML = `<div class="wrap narrow"><h1>Settings</h1>
+      <div class="card" style="padding:1.4rem;margin-top:1rem">
+        <div class="form-row"><label for="nm"><b>Your name</b></label><input id="nm" value="${esc(herName())}" placeholder="Your name"></div>
+        <button class="btn btn-primary" id="nm-save">Save</button>
+      </div>
+      <div class="card" style="padding:1.4rem;margin-top:1rem">
+        <h3 style="margin-top:0">Your progress</h3>
+        <p class="muted">Progress is saved in this browser. To move it to another device, download it here and upload it there.</p>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button class="btn" id="exp">Download progress</button>
+          <label class="btn" style="cursor:pointer">Upload progress<input type="file" id="imp" accept=".json" hidden></label>
+          <button class="btn btn-ghost" id="rst" style="color:var(--err)">Reset everything</button>
+        </div>
+      </div></div>`;
+    $("#nm-save").onclick = () => { S.name = $("#nm").value.trim(); save(); toast("Saved! Hi {name}."); };
+    $("#exp").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: "application/json" }));
+      a.download = `pyhearts-progress-${today()}.json`; a.click();
+    };
+    $("#imp").onchange = async (e) => {
+      try { const d = JSON.parse(await e.target.files[0].text()); S = Object.assign(blank(), d); save(); toast("Progress loaded. Welcome back, {name}!"); renderXP(); }
+      catch { alert("That file doesn't look like a progress file."); }
+    };
+    $("#rst").onclick = () => { if (confirm("Delete all progress, saved code and XP? This can't be undone.")) { const n = S.name; S = blank(); S.name = n; save(); renderXP(); location.hash = "#/"; } };
+  }
+
+  // ── Boot ──────────────────────────────────────────────
+  document.title = C.siteTitle || "Pyhearts";
+  $(".brand-name").textContent = C.siteTitle || "Pyhearts";
+  window.PyRunner.onStatus((s) => {
+    const el = $("#py-status"); el.dataset.s = s;
+    $(".lbl", el).textContent = { idle: "Python sleeping", loading: "Loading Python…", ready: "Python ready", running: "Running…", error: "Python offline" }[s];
+  });
+  renderXP();
+  if (herName() && S.days.length && !S.days.includes(today()) && C.comeback) setTimeout(() => toast(pick(C.comeback)), 900);
+  window.addEventListener("hashchange", route);
+  route();
+  if (!herName()) {
+    modal(`<div class="heart">♥</div><h2>Hi there!</h2><p class="muted">${esc(C.myName)} made this little coding school just for you. What should it call you?</p><input id="first-name" placeholder="Your name" autocomplete="given-name"><button class="btn btn-primary" id="first-go" style="width:100%;justify-content:center">Let's start</button>`,
+      (back, close) => {
+        const go = () => { const v = $("#first-name", back).value.trim(); if (!v) return $("#first-name", back).focus(); S.name = v; save(); close(); route(); };
+        $("#first-go", back).onclick = go;
+        $("#first-name", back).addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+        back.dataset.sticky = "1";
+        setTimeout(() => $("#first-name", back).focus(), 50);
+      });
+  }
+})();
