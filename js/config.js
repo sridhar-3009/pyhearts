@@ -15,6 +15,18 @@ window.CONFIG = {
   // Leave "" to hide the link.
   helpLink: "",
 
+  // Rotating pet names: {pet} in any message becomes one of these.
+  pets: ["love", "beautiful", "gorgeous", "sunshine", "cutie", "my genius", "sweetheart", "babe"],
+
+  // Special dates (MM-DD). A banner shows on that day. Fill in your real dates!
+  specialDays: {
+    "02-14": "Happy Valentine's Day, {name}! No coding required today. Just come here. ♡",
+    // "05-20": "Happy birthday, {name}! The smartest, most beautiful coder I know turns a year more amazing today.",
+    // "09-03": "Happy anniversary, my love. Thank you for every single day with you.",
+    "12-25": "Merry Christmas, {name}! Your gift from me is in person, but here's a kiss in advance: 💋",
+    "01-01": "Happy New Year, {name}! This is the year you become a real coder. I can't wait to watch.",
+  },
+
   welcome: "I made this for you, {name}. One small lesson at a time, from your first print() all the way to real algorithms. You're smarter than you think, and I'm proud of you already.",
 
   // Passed an exercise on the first try.
@@ -298,6 +310,67 @@ window.CONFIG = {
     "You came back! That made my day. Here's something for you.",
     "For my favourite coder. Spend it well.",
   ],
+
+  // Secret love letters hidden in lessons. She finds and opens them like a treasure hunt.
+  secretNotes: [
+    "You found a secret note! Here's the secret: I think about you way more than you think.",
+    "Psst, {name}. You're the best thing that ever happened to me.",
+    "Secret: every time you learn something new, I fall a little more for you.",
+    "If you're reading this, you've been working hard. Come claim a hug. That's an order.",
+    "You make my world brighter than any screen. ♡",
+    "Hidden message unlocked: I'm so proud of the person you're becoming.",
+    "Roses are red, Python is blue, nothing compiles as perfectly as me and you.",
+    "You found me! Now close your eyes and imagine I'm kissing your forehead. Okay, open them. Back to coding.",
+    "Fun fact: my favourite programming language is whatever you're learning.",
+    "I hid this here because I knew you'd make it this far. I always believe in you.",
+    "You + me = True. Always.",
+    "while True: love_you_more()",
+    "This envelope contains 1 (one) kiss, redeemable immediately. 💋",
+    "You're not just smart, you're kind and funny and beautiful. The full package.",
+    "Thank you for being you, {name}. That's it. That's the note.",
+    "if hari.smiles: my_day = 'perfect'",
+    "You're my favourite notification.",
+    "Secret level unlocked: being loved by me. (You unlocked it a long time ago.)",
+    "Remember when coding felt scary? Look at you now.",
+    "I'd debug the whole world for you.",
+    "Every time you get stuck and keep going, you're showing me how strong you are.",
+    "Your brain is beautiful. Your heart is even better.",
+    "Hey {pet}. Drink some water and smile. Then keep going.",
+    "My heart has one variable and it's always set to you.",
+    "Plot twist: the real treasure was you all along.",
+    "You're the print() to my Hello, world!",
+    "I love the way you think. Literally, that's what this whole website is about.",
+    "Even on your hardest days, you're my favourite person.",
+    "Can't wait to hear you explain recursion to me over dinner.",
+    "Last secret note... or is it? Either way: I love you, {name}.",
+  ],
+
+  // Compliment jar on the home page: tap to pull one out.
+  jar: [
+    "You're the smartest person I know, and I know a lot of people.",
+    "Your laugh is my favourite sound.",
+    "You make hard things look easy and easy things look cute.",
+    "I'm proud of you. Not just for coding. For everything.",
+    "You're so beautiful it's honestly distracting.",
+    "The way you think is my favourite thing about you.",
+    "You light up every room. And every code editor.",
+    "You never give up. That's my favourite thing about you, {pet}.",
+    "You're going to do amazing things. I just know it.",
+    "Lucky me, getting to love someone like you.",
+    "You're cute when you concentrate. You're cute when you don't, too.",
+    "You're my safe place and my favourite adventure.",
+    "If brains were a beauty contest, you'd win that too.",
+    "Being with you is my favourite thing in the whole world.",
+    "You deserve every good thing, {name}.",
+  ],
+
+  // Mood check replies. Keys: tired, okay, excited, stressed.
+  moods: {
+    tired: { reply: "Aww, my sleepy {pet}. Just do one tiny drill, then rest. No pressure at all. ♡", link: "#/drills", cta: "One easy drill" },
+    okay: { reply: "Okay is good! Let's make it great with one lesson together.", link: "", cta: "Continue my lesson" },
+    excited: { reply: "Yesss! I love that energy. Let's go crush something hard today!", link: "#/gym", cta: "Try a Brain Gym puzzle" },
+    stressed: { reply: "Hey, breathe. You don't have to be perfect. Learning slowly is still learning. I'm proud of you no matter what.", link: "#/learn/m01-l4", cta: "Something gentle" },
+  },
 
   // A personal note unlocked when she finishes each module (key = module id).
   moduleNotes: {

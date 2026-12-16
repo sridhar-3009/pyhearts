@@ -12,12 +12,12 @@
   const app = $("#app");
 
   // ── State ─────────────────────────────────────────────
-  const blank = () => ({ name: "", xp: 0, days: [], done: {}, firstTry: {}, attempts: {}, hints: {}, sawSolution: {}, code: {}, quiz: {}, predict: {}, gym: {}, lessons: {}, modules: {}, playground: "", coach: {}, drills: {}, drillTries: {}, typed: {}, love: 0, kisses: 0, lastGift: "", sound: true, vibrate: true });
+  const blank = () => ({ name: "", xp: 0, days: [], done: {}, firstTry: {}, attempts: {}, hints: {}, sawSolution: {}, code: {}, quiz: {}, predict: {}, gym: {}, lessons: {}, modules: {}, playground: "", coach: {}, drills: {}, drillTries: {}, typed: {}, love: 0, kisses: 0, lastGift: "", sound: true, vibrate: true, found: {}, mood: {}, certs: {} });
   let S;
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { S = blank(); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
   const herName = () => S.name || C.herName || "";
-  const fmt = (s) => String(s || "").replaceAll("{name}", herName() || "love").replaceAll("{me}", C.myName || "me");
+  const fmt = (s) => String(s || "").replaceAll("{name}", herName() || "love").replaceAll("{me}", C.myName || "me").replace(/\{pet\}/g, () => { const p = C.pets || ["love"]; return p[Math.floor(Math.random() * p.length)]; });
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   function addXP(n) {
@@ -207,7 +207,7 @@
 
   // ── Router ────────────────────────────────────────────
   const routes = {
-    "": viewHome, learn: viewLesson, gym: viewGym, drills: viewDrills, playground: viewPlayground, cheatsheet: viewCheatsheet, notes: viewNotes, settings: viewSettings,
+    "": () => { viewHome(); bindHome(); }, learn: viewLesson, gym: viewGym, drills: viewDrills, playground: viewPlayground, cheatsheet: viewCheatsheet, notes: viewNotes, settings: viewSettings, certificate: viewCertificate,
   };
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/");
@@ -225,6 +225,40 @@
   function greeting() {
     const h = new Date().getHours();
     return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  }
+  function bindHome() {
+    $$("[data-mood]").forEach(b => b.addEventListener("click", () => {
+      S.mood = S.mood || {}; S.mood[today()] = b.dataset.mood; save();
+      $$("[data-mood]").forEach(x => x.classList.toggle("on", x === b));
+      $(".mood-reply").innerHTML = moodReply(b.dataset.mood);
+      sound("tap"); hearts(6, b);
+    }));
+    const jar = $("#jar");
+    if (jar) jar.addEventListener("click", () => {
+      const j = $(".jar", jar); j.classList.remove("shake"); void j.offsetWidth; j.classList.add("shake");
+      sound("tap"); hearts(8, jar); toast(pick(C.jar || ["♡"]));
+    });
+  }
+  function funRow() {
+    const md = new Date(); const mmdd = `${String(md.getMonth() + 1).padStart(2, "0")}-${String(md.getDate()).padStart(2, "0")}`;
+    const special = (C.specialDays || {})[mmdd];
+    const mood = (S.mood || {})[today()], M = C.moods || {};
+    const total = Object.keys(SECRET_LESSONS).length, found = Object.keys(S.found || {}).length;
+    return `${special ? `<div class="special-day"><span class="sd-heart">♥</span><div>${esc(fmt(special))}<div class="sig">${esc(C.myName)}</div></div></div>` : ""}
+    <div class="fun-row">
+      <div class="card mood-card">
+        <h3>How are you feeling today, ${esc(herName())}?</h3>
+        <div class="moods">${[["tired", "😴", "Tired"], ["okay", "🙂", "Okay"], ["excited", "🤩", "Excited"], ["stressed", "😣", "Stressed"]].map(([k, e, t]) => `<button class="mood ${mood === k ? "on" : ""}" data-mood="${k}"><span>${e}</span>${t}</button>`).join("")}</div>
+        <div class="mood-reply">${mood && M[mood] ? moodReply(mood) : ""}</div>
+      </div>
+      <button class="card jar-card" id="jar" aria-label="Pull a compliment from the jar"><div class="jar">🫙</div><div><h3>Compliment jar</h3><p class="muted small" style="margin:0">Tap whenever you need one. It never runs out.</p></div></button>
+      <div class="card letters-card"><div class="jar">💌</div><div><h3>Secret letters</h3><p class="muted small" style="margin:0">${found}/${total} found. They're hidden inside lessons. Keep your eyes open…</p></div></div>
+    </div>`;
+  }
+  function moodReply(k) {
+    const m = (C.moods || {})[k]; if (!m) return "";
+    const nx = nextLesson();
+    return `<div class="note" style="margin-top:.8rem">${esc(fmt(m.reply))}<span class="sig">${esc(C.myName)} ♡</span></div><a class="btn btn-sm" style="margin-top:.6rem" href="${m.link || "#/learn/" + nx.l.id}">${esc(m.cta)} →</a>`;
   }
   function activityCard() {
     const act = S.act || {}, days = new Set(S.days);
@@ -280,6 +314,7 @@
           </div>
         </div>
 
+        ${funRow()}
         ${activityCard()}
         <div class="side-cards">
           <a class="card side-card" href="#/gym" style="text-decoration:none;color:inherit">
@@ -354,6 +389,29 @@
     let h = 5381; for (let i = 0; i < src.length; i++) h = ((h * 33) ^ src.charCodeAt(i)) >>> 0;
     return `${l.id}:${b.t}:${h.toString(36)}`;
   }
+  // Secret love letters: about a quarter of lessons hide an envelope.
+  const hashStr = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; };
+  const SECRET_LESSONS = (() => {
+    const notes = C.secretNotes || [];
+    const picked = LESSONS.filter(({ l }) => hashStr("env:" + l.id) % 4 === 0).slice(0, notes.length);
+    const map = {}; picked.forEach(({ l }, i) => (map[l.id] = i)); return map;
+  })();
+  function envelopeHTML(l) {
+    if (SECRET_LESSONS[l.id] === undefined) return "";
+    const opened = S.found[l.id];
+    return `<button class="envelope ${opened ? "opened" : ""}" data-env="${l.id}" title="${opened ? "A letter you already opened" : "Something's hidden here…"}" aria-label="Secret letter">💌<span>${opened ? "Read again" : "Psst… open me"}</span></button>`;
+  }
+  function openLetter(lid) {
+    const note = (C.secretNotes || [])[SECRET_LESSONS[lid]];
+    const fresh = !S.found[lid];
+    if (fresh) { S.found[lid] = true; save(); }
+    const n = Object.keys(S.found).length, total = Object.keys(SECRET_LESSONS).length;
+    sound("love"); hearts(14);
+    modal(`<div class="letter"><div class="letter-env">💌</div><div class="letter-paper"><div class="letter-to">Dear ${esc(herName())},</div><p>${esc(fmt(note))}</p><div class="letter-from">${esc(C.myName)} ♡</div></div></div><p class="muted small" style="margin:.9rem 0 0">Secret letter ${n} of ${total} found${fresh ? " · +10 XP" : ""}. More are hidden in other lessons…</p><button class="btn btn-primary" data-close style="margin-top:.9rem">Keep it in my heart</button>`,
+      (back, close) => $$("[data-close]", back).forEach(b => b.addEventListener("click", close)));
+    if (fresh) setTimeout(() => addXP(10), 400);
+    $$(`[data-env="${lid}"]`).forEach(b => { b.classList.add("opened"); b.querySelector("span").textContent = "Read again"; });
+  }
   function viewLesson([id]) {
     const idx = LESSONS.findIndex(x => x.l.id === id);
     if (idx < 0) { location.hash = "#/"; return; }
@@ -372,7 +430,7 @@
           <div class="lesson-meta"><span>Lesson ${m.lessons.indexOf(l) + 1} of ${m.lessons.length}</span><span>·</span><span>about ${l.minutes || 10} min</span>${lessonDone(l) ? `<span class="ex-badge done">Completed ✓</span>` : ""}</div>
           <h1>${esc(l.title)}</h1>
           <p class="lesson-intro">${l.intro || ""}</p>
-          ${l.body.map((b, i) => blockHTML(b, i)).join("")}
+          ${(() => { const at = SECRET_LESSONS[l.id] === undefined ? -1 : 2 + hashStr("pos:" + l.id) % Math.max(1, l.body.length - 3); return l.body.map((b, i) => blockHTML(b, i) + (i === at ? envelopeHTML(l) : "")).join(""); })()}
           ${l.simpler ? `<details class="simpler"><summary>Still a bit confusing? Explain it another way</summary><div class="prose">${l.simpler}</div></details>` : ""}
           ${(l.exercises || []).length ? `<h2>Your turn</h2><p class="muted">Write the code, press <b>Run</b> to try it and <b>Check</b> when you think it's right. <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> runs your code.</p>` : ""}
           <div id="exercises"></div>
@@ -385,6 +443,7 @@
       </div></div>`;
 
     $("#mod-jump").onchange = (e) => (location.hash = "#/learn/" + e.target.value);
+    $$("[data-env]").forEach(b => b.addEventListener("click", () => openLetter(b.dataset.env)));
     // reading progress bar
     const prog = $("#read-progress");
     const onScroll = () => { const art = $(".lesson"); if (!art || !prog) return; const r = art.getBoundingClientRect(); const total = r.height - innerHeight + 120; prog.style.width = Math.max(0, Math.min(100, (-r.top + 80) / Math.max(total, 1) * 100)) + "%"; };
@@ -703,11 +762,42 @@
       t.textContent = lessonDone(les.l) ? "✓" : "";
     });
   }
+  function checkCertificates() {
+    TRACKS.forEach((tr, i) => {
+      const mods = MODS.filter(m => tr.ids.includes(m.id));
+      if (mods.length && mods.every(modDone) && !(S.certs || {})[i]) {
+        S.certs = S.certs || {}; S.certs[i] = today(); save();
+        setTimeout(() => {
+          confetti(); sound("level");
+          modal(`<div class="heart">🎓</div><h2>You earned a certificate!</h2><p class="muted">${esc(tr.part)}: ${esc(tr.title)}, complete. I'm beyond proud of you.</p><a class="btn btn-primary" href="#/certificate/${i}" data-close>See my certificate</a>`,
+            (back, close) => $$("[data-close]", back).forEach(b => b.addEventListener("click", close)));
+        }, 3500);
+      }
+    });
+  }
+  function viewCertificate([i]) {
+    const tr = TRACKS[+i], date = (S.certs || {})[+i];
+    if (!tr || !date) { app.innerHTML = `<div class="wrap narrow"><h1>Certificate</h1><p class="lesson-intro">Finish every module in a part to earn its certificate. You're getting there!</p><a class="btn btn-primary" href="#/">Back to my path</a></div>`; return; }
+    const mods = MODS.filter(m => tr.ids.includes(m.id));
+    const ex = mods.flatMap(m => m.lessons.flatMap(l => l.exercises)).length;
+    app.innerHTML = `<div class="wrap"><div class="cert">
+      <div class="cert-in">
+        <div class="cert-top">Certificate of Achievement</div>
+        <div class="cert-small">This certifies that</div>
+        <div class="cert-name">${esc(herName())}</div>
+        <div class="cert-small">has completed</div>
+        <div class="cert-title">${esc(tr.part)} · ${esc(tr.title)}</div>
+        <div class="cert-small">${mods.length} modules · ${ex} coding exercises · with brains, persistence and a lot of style</div>
+        <div class="cert-foot"><div><div class="cert-sig">${esc(C.myName)}</div><div class="cert-line">Proudest boyfriend</div></div><div class="cert-seal">♥</div><div><div class="cert-sig">${new Date(date).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</div><div class="cert-line">Date</div></div></div>
+      </div></div>
+      <div class="cert-actions"><button class="btn btn-primary" onclick="window.print()">Print or save as PDF</button><a class="btn" href="#/notes">Back</a></div></div>`;
+  }
   function confettiIfBig(l, m) {
     if (lessonDone(l) && !S.lessons[l.id]) {
       S.lessons[l.id] = true; save();
       setTimeout(() => { confetti(); toast(pick(C.lessonDone)); }, 600);
     }
+    if (modDone(m)) checkCertificates();
     if (modDone(m) && !S.modules[m.id]) {
       S.modules[m.id] = true; save();
       const note = (C.moduleNotes || {})[m.id] || C.defaultModuleNote;
@@ -906,6 +996,9 @@
       <div class="coupons">${rw.map(r => S.xp >= r.xp
         ? `<div class="coupon"><div class="coupon-from">From ${esc(C.myName)}, for ${esc(herName())}</div><div class="coupon-title">${esc(fmt(r.title))}</div><div class="coupon-foot">Unlocked at ${r.xp} XP · redeem anytime</div></div>`
         : `<div class="coupon locked"><div class="coupon-from">Locked</div><div class="coupon-title">🔒 ${r.xp - S.xp} more XP</div><div class="coupon-foot">Unlocks at ${r.xp} XP</div></div>`).join("")}</div>` : ""}
+      <h2>Certificates</h2><div class="certs-list">${TRACKS.map((tr, i) => (S.certs || {})[i] ? `<a class="card cert-chip" href="#/certificate/${i}">🎓 <b>${esc(tr.part)}</b> · ${esc(tr.title)}</a>` : `<div class="card cert-chip locked">🔒 ${esc(tr.part)} · ${esc(tr.title)}</div>`).join("")}</div>
+      <h2>Secret letters <span class="muted small" style="font-family:var(--sans);font-weight:500">${Object.keys(S.found || {}).length}/${Object.keys(SECRET_LESSONS).length} found</span></h2>
+      <div class="notes-grid">${Object.keys(S.found || {}).filter(k => SECRET_LESSONS[k] !== undefined).map(k => `<div class="card love">${esc(fmt((C.secretNotes || [])[SECRET_LESSONS[k]]))}<span class="from">Found in "${esc((LESSONS.find(x => x.l.id === k) || { l: { title: "" } }).l.title)}" · ${esc(C.myName)} ♡</span></div>`).join("") || `<div class="card love locked">No letters found yet. They're hidden as little 💌 envelopes inside some lessons…</div>`}</div>
       <h2>Notes</h2><p class="muted">A note unlocks every time you finish a module.</p>
       <div class="notes-grid">${MODS.map((m, i) => modDone(m)
         ? `<div class="card love">${esc(fmt((C.moduleNotes || {})[m.id] || C.defaultModuleNote))}<span class="from">Module ${i + 1}: ${esc(m.title)} · ${esc(C.myName)} ♡</span></div>`
