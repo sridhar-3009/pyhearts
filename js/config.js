@@ -213,6 +213,53 @@ window.CONFIG = {
     "It's late, love. One more exercise, then bed. I'll be proud either way.",
   ],
 
+  // Love coupons she unlocks with XP. She screenshots one and redeems it with you!
+  // Change them to things you'll actually do. ♡
+  rewards: [
+    { xp: 50,   title: "One big hug, any time you want it" },
+    { xp: 150,  title: "Your favourite snack, delivered by me" },
+    { xp: 300,  title: "A movie night, and you pick the movie (no complaints from me)" },
+    { xp: 500,  title: "Breakfast in bed" },
+    { xp: 800,  title: "A full day where you're always right" },
+    { xp: 1200, title: "Dinner cooked by me, with dessert" },
+    { xp: 1700, title: "A massage, 20 minutes, no rushing" },
+    { xp: 2300, title: "A surprise date that I plan completely" },
+    { xp: 3000, title: "Your choice of any café, my treat" },
+    { xp: 4000, title: "A shopping trip, and I carry all the bags" },
+    { xp: 5200, title: "A weekend day trip, wherever you want" },
+    { xp: 7000, title: "One wish, anything (within reason, love!)" },
+  ],
+
+  // A different note on the home page every day.
+  dailyNotes: [
+    "Good luck today, {name}. Not that you need it.",
+    "Reminder: you're brilliant, beautiful, and you can do hard things.",
+    "Every line you write today makes future-you more powerful. I'm proud of you.",
+    "One lesson today, then come tell me what you learned. I love hearing you explain things.",
+    "You're my favourite person and my favourite programmer.",
+    "Small steps every day. That's how you'll get really good, and you will.",
+    "If you get stuck today, remember: being stuck is part of learning. I believe in you.",
+    "Hi beautiful. Your brain is my favourite thing about you (okay, top three).",
+    "Today's goal: have fun, break things, fix them. And maybe miss me a little.",
+    "You've already come so far. Look back sometimes and be proud.",
+    "Coding is just giving clear instructions, and you're great at telling me what to do. ;)",
+    "Drink water, take breaks, and remember I'm cheering for you.",
+    "I hope today's code is as sweet as you are.",
+    "You're going to be such a good coder, {name}. I can already tell.",
+  ],
+
+  // Tap the heart logo for one of these.
+  heartTaps: [
+    "Hey you. ♡",
+    "Caught you smiling.",
+    "I love you, {name}.",
+    "That heart is yours, by the way. So is mine.",
+    "Stop poking my heart and go solve an exercise. (Okay, one more poke.)",
+    "You're cute when you're concentrating.",
+    "I'm proud of you. Always.",
+    "Psst. You're amazing.",
+  ],
+
   // A personal note unlocked when she finishes each module (key = module id).
   moduleNotes: {
     m01: "You wrote your very first programs today. Everyone starts here, and you've started. I'm proud of you. ♡",

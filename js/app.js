@@ -33,6 +33,12 @@
       modal(`<div class="heart">★</div><h2>Level up!</h2><p class="muted">You're now a</p><div class="rank-big">${esc(rankOf(S.xp)[1])}</div><div class="note">${esc(fmt(pick(["Look at you climbing, {name}! I'm so proud of you.", "New title unlocked. It suits you, just like everything else does.", "You earned this one, love. Every single XP."])))}<span class="sig">${esc(C.myName)} ♡</span></div><button class="btn btn-primary" data-close style="margin-top:1rem">Keep going</button>`,
         (back, close) => $$("[data-close]", back).forEach(b => b.addEventListener("click", close)));
     }, 1500);
+    const coupon = (C.rewards || []).find(r => before < r.xp && S.xp >= r.xp);
+    if (coupon) setTimeout(() => {
+      confetti();
+      modal(`<div class="heart">🎟</div><h2>You unlocked a love coupon!</h2><div class="coupon"><div class="coupon-from">From ${esc(C.myName)}, for ${esc(herName())}</div><div class="coupon-title">${esc(fmt(coupon.title))}</div><div class="coupon-foot">Valid forever · redeem with a screenshot</div></div><div style="margin-top:1.1rem;display:flex;gap:.6rem;justify-content:center"><a class="btn" href="#/notes" data-close>See all coupons</a><button class="btn btn-primary" data-close>Yay!</button></div>`,
+        (back, close) => $$("[data-close]", back).forEach(b => b.addEventListener("click", close)));
+    }, 3200);
     const ms = [100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10000].find(m => before < m && S.xp >= m);
     if (ms) setTimeout(() => toast(pick(C.xpMilestone).replaceAll("{xp}", ms)), 1800);
     if (newDay) { const s = streak(); if ([2, 3, 5, 7, 14, 21, 30, 50, 100].includes(s)) setTimeout(() => toast(pick(C.streak).replaceAll("{days}", s)), 2600); }
@@ -163,7 +169,7 @@
             <div class="eyebrow">${greeting()}${herName() ? ", " + esc(herName()) : ""}</div>
             <h1>${started ? "Ready for the next step?" : "Let's learn to code, together."}</h1>
             <p class="muted">${MODS.length} modules · ${LESSONS.length} lessons · ${ALL_EX.length} hands-on exercises. From your first <code>print()</code> to trees, graphs and dynamic programming, at your own pace.</p>
-            <div class="note">${esc(fmt(C.welcome))}<span class="sig">${esc(C.myName)} ♡</span></div>
+            <div class="note">${esc(fmt(S.xp > 0 && C.dailyNotes ? C.dailyNotes[(+today().replaceAll("-", "")) % C.dailyNotes.length] : C.welcome))}<span class="sig">${S.xp > 0 ? "Today's note · " : ""}${esc(C.myName)} ♡</span></div>
             <div class="rank-row"><span class="rank-pill">★ ${esc(rankOf(S.xp)[1])}</span>${nextRank(S.xp) ? `<span class="muted small">${nextRank(S.xp)[0] - S.xp} XP to <b>${esc(nextRank(S.xp)[1])}</b></span>` : `<span class="muted small">Highest level reached!</span>`}</div>
             <div class="stats">
               <div class="stat"><b>${S.xp}</b><span>XP earned</span></div>
@@ -266,7 +272,7 @@
           <div class="mod-label">Module ${mi + 1} of ${MODS.length}</div>
           <div class="mod-title" style="display:flex;justify-content:space-between;gap:.5rem;align-items:center">${esc(m.title)}<button class="btn btn-ghost btn-sm mobile-only" id="side-toggle" aria-label="Show lessons">☰</button></div>
           <ol>${m.lessons.map(x => `<li><a href="#/learn/${x.id}" class="${x === l ? "on" : ""}"><span class="tick ${lessonDone(x) ? "on" : lessonPartial(x) ? "half" : ""}">${lessonDone(x) ? "✓" : ""}</span>${esc(x.title)}</a></li>`).join("")}</ol>
-          <div class="other-mods"><select id="mod-jump" aria-label="Jump to module">${MODS.map((x, i) => `<option value="${x.lessons[0].id}" ${x === m ? "selected" : ""}>${i + 1}. ${esc(x.title)}</option>`).join("")}</select></div>
+          <div class="other-mods"><select id="mod-jump" class="select" aria-label="Jump to module">${MODS.map((x, i) => `<option value="${x.lessons[0].id}" ${x === m ? "selected" : ""}>${i + 1}. ${esc(x.title)}</option>`).join("")}</select></div>
         </aside>
         <article class="lesson">
           <div class="lesson-meta"><span>Lesson ${m.lessons.indexOf(l) + 1} of ${m.lessons.length}</span><span>·</span><span>about ${l.minutes || 10} min</span>${lessonDone(l) ? `<span class="ex-badge done">Completed ✓</span>` : ""}</div>
@@ -764,10 +770,10 @@
             <button class="btn btn-sm btn-primary" id="pg-run">▶ Run</button>
             <button class="btn btn-ghost btn-sm" id="pg-clear">Clear</button>
             <span class="spacer"></span>
-            <select id="pg-snip" class="btn btn-sm" aria-label="Load an example"><option value="">Load an example…</option>${Object.keys(SNIPPETS).map(k => `<option>${k}</option>`).join("")}</select>
+            <select id="pg-snip" class="select select-sm" aria-label="Load an example"><option value="">Load an example…</option>${Object.keys(SNIPPETS).map(k => `<option>${k}</option>`).join("")}</select>
           </div>
           <div id="pg-ed"></div>
-          <div class="inputs-box"><label>Inputs, one per line (used by input())</label><textarea id="pg-in" spellcheck="false" placeholder="e.g. Ananya"></textarea></div>
+          <div class="inputs-box"><label>Inputs, one per line (used by input())</label><textarea id="pg-in" spellcheck="false" placeholder="e.g. Hari"></textarea></div>
           <div class="ex-result" id="pg-out"></div>
         </div>
       </div></div>`;
@@ -791,7 +797,13 @@
 
   // ── Notes ─────────────────────────────────────────────
   function viewNotes() {
-    app.innerHTML = `<div class="wrap"><h1>Notes from ${esc(C.myName)}</h1><p class="lesson-intro">A note unlocks every time you finish a module.</p>
+    const rw = C.rewards || [];
+    app.innerHTML = `<div class="wrap"><h1>From ${esc(C.myName)}, with love</h1>
+      ${rw.length ? `<h2 style="margin-top:1rem">Love coupons</h2><p class="muted">Earn XP to unlock them. Screenshot one and redeem it with me. ♡ (${rw.filter(r => S.xp >= r.xp).length}/${rw.length} unlocked)</p>
+      <div class="coupons">${rw.map(r => S.xp >= r.xp
+        ? `<div class="coupon"><div class="coupon-from">From ${esc(C.myName)}, for ${esc(herName())}</div><div class="coupon-title">${esc(fmt(r.title))}</div><div class="coupon-foot">Unlocked at ${r.xp} XP · redeem anytime</div></div>`
+        : `<div class="coupon locked"><div class="coupon-from">Locked</div><div class="coupon-title">🔒 ${r.xp - S.xp} more XP</div><div class="coupon-foot">Unlocks at ${r.xp} XP</div></div>`).join("")}</div>` : ""}
+      <h2>Notes</h2><p class="muted">A note unlocks every time you finish a module.</p>
       <div class="notes-grid">${MODS.map((m, i) => modDone(m)
         ? `<div class="card love">${esc(fmt((C.moduleNotes || {})[m.id] || C.defaultModuleNote))}<span class="from">Module ${i + 1}: ${esc(m.title)} · ${esc(C.myName)} ♡</span></div>`
         : `<div class="card love locked"><b>Module ${i + 1}: ${esc(m.title)}</b><br>Locked. Finish this module to read it. (${Math.round(modProgress(m) * 100)}% done)</div>`).join("")}</div></div>`;
@@ -831,9 +843,11 @@
   $(".brand-name").textContent = C.siteTitle || "Pyhearts";
   window.PyRunner.onStatus((s) => {
     const el = $("#py-status"); el.dataset.s = s;
-    $(".lbl", el).textContent = { idle: "Python sleeping", loading: "Loading Python…", ready: "Python ready", running: "Running…", error: "Python offline" }[s];
+    $(".lbl", el).textContent = { idle: "Python is napping", loading: "Waking Python… (thinking of you)", ready: "Python ready for you", running: "Running…", error: "Python offline" }[s];
   });
   renderXP();
+  $(".brand-mark").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); const el = e.currentTarget; el.classList.remove("beat"); void el.offsetWidth; el.classList.add("beat"); toast(pick(C.heartTaps || ["♡"])); });
+  document.body.insertAdjacentHTML("beforeend", `<footer class="foot">Made with <span>♥</span> for ${esc(herName() || "you")} by ${esc(C.myName)}</footer>`);
   const hr = new Date().getHours();
   if (herName() && (hr >= 23 || hr < 4) && C.lateNight) setTimeout(() => toast(pick(C.lateNight)), 1200);
   else if (herName() && S.days.length && !S.days.includes(today()) && C.comeback) setTimeout(() => toast(pick(C.comeback)), 900);

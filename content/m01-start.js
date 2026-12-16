@@ -51,13 +51,13 @@ assert out == "Hello, world!", "Very close! Check capital letters, the comma and
         {
           id: "m01-l1-e2",
           title: "Introduce yourself",
-          prompt: `<p>Print <b>two</b> lines. The first line must be <code>My name is</code> followed by your name, and the second line must be <code>I am learning Python</code>.</p><pre class="expected">My name is Ananya\nI am learning Python</pre><p>(Use your own name, of course.)</p>`,
+          prompt: `<p>Print <b>two</b> lines. The first line must be <code>My name is</code> followed by your name, and the second line must be <code>I am learning Python</code>.</p><pre class="expected">My name is Hari\nI am learning Python</pre><p>(Use your own name, of course.)</p>`,
           starter: ``,
           hints: [
             "Each <code>print</code> makes a new line, so you need two print instructions.",
             "Put them on separate lines of code, one under the other.",
           ],
-          solution: `print("My name is Ananya")\nprint("I am learning Python")`,
+          solution: `print("My name is Hari")\nprint("I am learning Python")`,
           explain: `<p>Python runs lines from top to bottom. Each <code>print</code> finishes by moving to a new line, so two prints give two lines of output.</p>`,
           tests: `
 lines = [l.strip() for l in _output.strip().split("\\n") if l.strip()]
@@ -259,7 +259,7 @@ assert _output.strip().split("\\n") == ["Errors are friends", "2 + 2 = 4"], "Exp
   ]);
   walk("m01-l1-e1", `<p><b>Line by line:</b> there's only one line! <code>print</code> is the instruction, the brackets hold what to show, and the quotes mark where the text starts and ends. Everything between the quotes, including the comma, the space and the exclamation mark, is printed exactly as you typed it.</p>`,
     `It looks like: <code>print("...")</code> with the exact text inside the quotes.`);
-  walk("m01-l1-e2", `<p><b>Line by line:</b></p><ol><li><code>print("My name is Ananya")</code> shows the first sentence, then moves to a new line.</li><li><code>print("I am learning Python")</code> runs next, because Python always goes top to bottom, so it appears underneath.</li></ol><p>Two instructions, two lines of output. The order of your code is the order of what you see.</p>`,
+  walk("m01-l1-e2", `<p><b>Line by line:</b></p><ol><li><code>print("My name is Hari")</code> shows the first sentence, then moves to a new line.</li><li><code>print("I am learning Python")</code> runs next, because Python always goes top to bottom, so it appears underneath.</li></ol><p>Two instructions, two lines of output. The order of your code is the order of what you see.</p>`,
     `It looks like:<br><code>print("My name is ...")</code><br><code>print("I am learning Python")</code>`);
 
   // ── Lesson 2 ──

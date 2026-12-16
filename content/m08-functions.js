@@ -98,9 +98,9 @@ assert _output.rstrip("\\n").split("\\n") == ["+---+", "|   |", "+---+"] * 2, "Y
         { t: "code", code: `def greet(name):
     print("Hello,", name)
 
-greet("Ananya")
+greet("Hari")
 greet("Sam")`, run: true },
-        { t: "text", html: `<p>When you call <code>greet("Ananya")</code>, Python sets <code>name = "Ananya"</code> just for that call, then runs the body. Next call, <code>name</code> is <code>"Sam"</code>. You can have several parameters, separated by commas:</p>` },
+        { t: "text", html: `<p>When you call <code>greet("Hari")</code>, Python sets <code>name = "Hari"</code> just for that call, then runs the body. Next call, <code>name</code> is <code>"Sam"</code>. You can have several parameters, separated by commas:</p>` },
         { t: "code", code: `def describe(pet, age):
     print("My", pet, "is", age, "years old")
 

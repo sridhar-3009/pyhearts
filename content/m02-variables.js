@@ -44,18 +44,18 @@ print(name, "is", age, "years old")`, run: true },
         {
           id: "m02-l1-e1",
           title: "Your first variables",
-          prompt: `<p>Create a variable called <code>name</code> holding your name (as text), and a variable called <code>age</code> holding your age (as a number). Then print them like this:</p><pre class="expected">Ananya\n21</pre><p>(With your own name and age.)</p>`,
+          prompt: `<p>Create a variable called <code>name</code> holding your name (as text), and a variable called <code>age</code> holding your age (as a number). Then print them like this:</p><pre class="expected">Hari\n21</pre><p>(With your own name and age.)</p>`,
           starter: `# Create the variables here\n\n# Print them here\n`,
           hints: [
-            "Create a variable with <code>=</code>: <code>name = \"Ananya\"</code>",
+            "Create a variable with <code>=</code>: <code>name = \"Hari\"</code>",
             "Numbers don't need quotes: <code>age = 21</code>",
             "Print each one on its own line: <code>print(name)</code> then <code>print(age)</code>",
           ],
-          solution: `name = "Ananya"\nage = 21\nprint(name)\nprint(age)`,
-          explain: `<p><code>name = "Ananya"</code> stores text (in quotes) in a box called name. <code>age = 21</code> stores a number. <code>print(name)</code> has no quotes, so Python prints what's <i>inside</i> the box.</p>`,
+          solution: `name = "Hari"\nage = 21\nprint(name)\nprint(age)`,
+          explain: `<p><code>name = "Hari"</code> stores text (in quotes) in a box called name. <code>age = 21</code> stores a number. <code>print(name)</code> has no quotes, so Python prints what's <i>inside</i> the box.</p>`,
           tests: `
 assert "name" in globals() and "age" in globals(), "I need variables called name and age."
-assert isinstance(name, str), "name should be text, so put the value in quotes, like name = \\"Ananya\\""
+assert isinstance(name, str), "name should be text, so put the value in quotes, like name = \\"Hari\\""
 assert name.strip() != "", "name is empty. Put your name inside the quotes."
 assert isinstance(age, int), "age should be a whole number without quotes, like age = 21"
 lines = [l.strip() for l in _output.strip().split("\\n") if l.strip()]
@@ -556,7 +556,7 @@ for t, w in [("59", "0 h 0 min 59 s"), ("7200", "2 h 0 min 0 s"), ("86399", "23 
     { t: "fun", html: `Your Instagram follower count, your phone's battery percentage, the number on your Spotify "Liked Songs" playlist: each one is a variable inside a program, a named box holding a value that gets updated when things change.` },
     { t: "mistake", html: `<p>Putting the variable name in quotes when you print it:</p><pre class="code">name = "Riya"\nprint("name")</pre><p>This prints the word <b>name</b>, not Riya! Quotes mean "this exact text". <b>Fix:</b> no quotes around a variable: <code>print(name)</code> looks inside the box and prints <b>Riya</b>.</p>` },
   ]);
-  walk("m02-l1-e1", `<p><b>Line by line:</b></p><ol><li><code>name = "Ananya"</code> stores text, so it needs quotes.</li><li><code>age = 21</code> stores a number, so no quotes.</li><li><code>print(name)</code> looks inside the name box and shows it.</li><li><code>print(age)</code> does the same for age, on the next line.</li></ol>`,
+  walk("m02-l1-e1", `<p><b>Line by line:</b></p><ol><li><code>name = "Hari"</code> stores text, so it needs quotes.</li><li><code>age = 21</code> stores a number, so no quotes.</li><li><code>print(name)</code> looks inside the name box and shows it.</li><li><code>print(age)</code> does the same for age, on the next line.</li></ol>`,
     `It looks like:<br><code>name = "..."</code><br><code>age = number</code><br><code>print(name)</code><br><code>print(age)</code>`);
   walk("m02-l1-e2", `<p><b>Line by line:</b> each print has two parts: a label in quotes (shown exactly) and a variable without quotes (Python fetches its value). <code>print("Name:", name)</code> becomes "Name: Zara". Because you used the variables, changing <code>name</code> at the top would update the output automatically.</p>`,
     `It looks like: <code>print("Label:", variable)</code>, three times.`);

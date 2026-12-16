@@ -279,7 +279,7 @@ assert _output.strip() == "meet at noon", "Expected 'meet at noon' but got " + r
       intro: "Built-in tools for cleaning, searching and splitting text.",
       body: [
         { t: "text", html: `<p>Strings come with built-in tools called <b>methods</b>. You use them with a dot: <code>text.method()</code>. A method gives back a <b>new</b> string; the original is unchanged.</p>` },
-        { t: "code", code: `name = "  Ananya Rao  "
+        { t: "code", code: `name = "  Hari Rao  "
 print(name.upper())
 print(name.lower())
 print(name.strip())
@@ -396,7 +396,7 @@ for e, a, b in [("ananya@example.com", "ananya", "example.com"), ("x@y.co", "x",
       intro: "The modern, beautiful way to put variables into text.",
       body: [
         { t: "text", html: `<p>Joining text with <code>+</code> and <code>str()</code> gets messy fast. Python has a much nicer way: <b>f-strings</b>. Put an <code>f</code> before the quotes, and write variables inside curly braces <code>{ }</code>:</p>` },
-        { t: "code", code: `name = "Ananya"
+        { t: "code", code: `name = "Hari"
 age = 21
 print(f"My name is {name} and I am {age} years old.")`, run: true },
         { t: "analogy", html: `An f-string is a form with blanks to fill in: "My name is ___ and I am ___." The curly braces are the blanks, and Python fills each one with the value of what's inside.` },
@@ -419,7 +419,7 @@ print(f"{'Item':<8}{'Price':>6}")
 print(f"{'Cake':<8}{3.5:>6.2f}")`, run: true },
         { t: "text", html: `<h3>Escape characters</h3><p>Some characters are written with a backslash. <code>\\n</code> means "new line" and <code>\\t</code> means "tab". <code>\\"</code> puts a quote mark inside a string.</p>` },
         { t: "code", code: `print("Line one\\nLine two")
-print("Name:\\tAnanya")
+print("Name:\\tHari")
 print("She said \\"hi\\"")`, run: true },
         { t: "predict", code: `a = 7
 b = 2
@@ -471,17 +471,17 @@ for ins, want in [(["coffee", "2.5", "3"], "3 x coffee = £7.50"), (["cake", "3"
         {
           id: "m03-l5-e3",
           title: "A neat little table",
-          prompt: `<p>Print this table using f-string padding. The names are left-aligned in 10 characters, the scores right-aligned in 5:</p><pre class="expected">Name      Score\nAnanya       95\nSam           8</pre>`,
-          starter: `name1 = "Ananya"\nscore1 = 95\nname2 = "Sam"\nscore2 = 8\n`,
+          prompt: `<p>Print this table using f-string padding. The names are left-aligned in 10 characters, the scores right-aligned in 5:</p><pre class="expected">Name      Score\nHari         95\nSam           8</pre>`,
+          starter: `name1 = "Hari"\nscore1 = 95\nname2 = "Sam"\nscore2 = 8\n`,
           hints: [
             "Left-align in 10: <code>{name1:&lt;10}</code>. Right-align in 5: <code>{score1:&gt;5}</code>.",
             "For the header you can pad text too: <code>{'Name':&lt;10}{'Score':&gt;5}</code>.",
             "Three print lines: header, then one per person.",
           ],
-          solution: `name1 = "Ananya"\nscore1 = 95\nname2 = "Sam"\nscore2 = 8\nprint(f"{'Name':<10}{'Score':>5}")\nprint(f"{name1:<10}{score1:>5}")\nprint(f"{name2:<10}{score2:>5}")`,
+          solution: `name1 = "Hari"\nscore1 = 95\nname2 = "Sam"\nscore2 = 8\nprint(f"{'Name':<10}{'Score':>5}")\nprint(f"{name1:<10}{score1:>5}")\nprint(f"{name2:<10}{score2:>5}")`,
           explain: `<p>Padding makes every column a fixed width, so things line up however long each name or number is. <code>&lt;</code> points left (left-align) and <code>&gt;</code> points right (right-align).</p>`,
           tests: `
-want = ["Name      Score", "Ananya       95", "Sam           8"]
+want = ["Name      Score", "Hari         95", "Sam           8"]
 got = _output.rstrip("\\n").split("\\n")
 assert got == want, "Expected:\\n" + "\\n".join(want) + "\\n\\nGot:\\n" + "\\n".join(got) + "\\n\\nCheck the widths: 10 for names, 5 for scores."
 `,

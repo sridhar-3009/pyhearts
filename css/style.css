@@ -82,6 +82,16 @@ button { font: inherit; cursor: pointer; }
 .btn-ghost:hover { background: var(--line-2); border-color: transparent; color: var(--ink); }
 .btn-sm { padding: .3rem .65rem; font-size: .85rem; border-radius: 8px; }
 
+.select {
+  appearance: none; -webkit-appearance: none; font: inherit; font-size: .9rem; font-weight: 500; color: var(--ink);
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235f6b80' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .75rem center;
+  border: 1px solid var(--line); border-radius: 10px; padding: .5rem 2.2rem .5rem .85rem; cursor: pointer; line-height: 1.3;
+  transition: border-color .15s, box-shadow .15s; max-width: 100%;
+}
+.select:hover { border-color: #c6d2e3; }
+.select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.select-sm { font-size: .85rem; padding: .32rem 2rem .32rem .7rem; border-radius: 8px; background-position: right .6rem center; }
+.sidebar .other-mods .select { width: 100%; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 
 /* ── Home ────────────────────────────────── */
@@ -147,7 +157,7 @@ details.mod-lessons summary::-webkit-details-marker { display: none; }
 .sidebar li a:hover { background: var(--line-2); }
 .sidebar li a.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .sidebar .other-mods { margin-top: 1.4rem; border-top: 1px solid var(--line); padding-top: 1rem; }
-.sidebar .other-mods select { width: 100%; font: inherit; font-size: .9rem; padding: .45rem; border-radius: 9px; border: 1px solid var(--line); background: #fff; }
+
 
 .lesson { max-width: 820px; }
 .lesson-meta { color: var(--muted); font-size: .9rem; display: flex; gap: .8rem; align-items: center; margin-bottom: .5rem; }
@@ -391,3 +401,62 @@ canvas.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 80; 
   .ed { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ── Overflow safety: wide code never stretches the page ── */
+.lesson-layout > *, .modules > *, .puzzles > *, .side-cards > *, .notes-grid > *, .hero > *, .options > *, .callout > div, .interact, .ex, .card { min-width: 0; }
+.prose pre, .callout pre, .feedback pre, .hint pre, .q pre, .solution pre, .interact pre, .verdict pre, .err-box pre, .love pre { max-width: 100%; overflow-x: auto; }
+.callout pre, .prose pre:not(.code):not(.expected) { background: rgba(255,255,255,.6); border-radius: 8px; padding: .5rem .7rem; font-size: .85rem; }
+.opt > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.lesson, .lesson p, .q, .feedback, .hint, .ex-prompt, .callout { overflow-wrap: break-word; }
+:not(pre) > code { overflow-wrap: anywhere; }
+img, svg, video { max-width: 100%; }
+@media (max-width: 960px) { .lesson-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .callout { flex-direction: column; gap: .3rem; padding: .8rem .9rem; }
+  .ex-head { padding: 1rem 1rem .2rem; flex-wrap: wrap; }
+  .ex-prompt, .hints { padding-left: 1rem; padding-right: 1rem; }
+  .ex-result { padding: .9rem 1rem; }
+  .coach { margin: .2rem .7rem .9rem; padding: .8rem; }
+  .coach-plan li { padding-left: 2.2rem; }
+  .ex-tools { padding: .6rem .7rem; }
+  .ex-tools .spacer { flex-basis: 100%; height: 0; }
+  .interact { padding: 1rem; }
+  .pager { flex-direction: column; }
+  .pager .btn { justify-content: center; }
+  h1 { font-size: 1.75rem; }
+  .track-head { flex-direction: column; align-items: flex-start; gap: .4rem; }
+  .modules { grid-template-columns: minmax(0, 1fr); }
+  .section-head { flex-direction: column; align-items: flex-start; gap: .3rem; }
+  .rank-row { gap: .4rem; }
+  .combo-pill { display: none; }
+  .sheet { columns: 1; }
+  .toast-zone { left: .8rem; right: .8rem; bottom: .8rem; max-width: none; }
+}
+ol.parsons li { min-width: 0; }
+ol.parsons pre.pl { min-width: 0; }
+@media (max-width: 640px) { ol.parsons li { padding-left: .6rem; } ol.parsons pre.pl { font-size: .8rem; } }
+.example-bar { flex-wrap: wrap; }
+.example-bar > span:last-child { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: flex-end; }
+@media (max-width: 640px) {
+  .example-bar > span:first-child { display: none; }
+  .example-bar { justify-content: flex-end; padding: .35rem .5rem; }
+  .nav { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 1.5rem; }
+  .toast { padding: .65rem .85rem; }
+  .toast .msg { font-size: .94rem; }
+  .toast .sig { font-size: .75rem; }
+  .modal { padding: 1.5rem 1.2rem; }
+}
+
+/* love coupons, footer, heart */
+.coupons { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.coupon { position: relative; border: 2px dashed #9dbbec; border-radius: 14px; background: linear-gradient(135deg, #fff 0%, #eef4fe 100%); padding: 1.1rem 1.2rem; text-align: left; min-width: 0; }
+.coupon-from { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; color: var(--accent); }
+.coupon-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; margin: .35rem 0 .5rem; color: var(--ink); line-height: 1.3; }
+.coupon-foot { font-size: .78rem; color: var(--muted); }
+.coupon.locked { border-color: var(--line); background: repeating-linear-gradient(-45deg, #fff, #fff 8px, #f3f6fb 8px, #f3f6fb 16px); }
+.coupon.locked .coupon-from, .coupon.locked .coupon-title { color: var(--muted); }
+.foot { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 1rem 2rem; }
+.foot span { color: var(--accent); }
+.brand-mark { cursor: pointer; }
+.brand-mark.beat { animation: beat .6s ease; }
+@keyframes beat { 0%, 100% { transform: scale(1); } 25% { transform: scale(1.3); } 50% { transform: scale(.95); } 75% { transform: scale(1.15); } }
