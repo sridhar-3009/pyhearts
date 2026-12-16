@@ -22,6 +22,7 @@
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   function addXP(n) {
     lastGain = n;
+    S.act = S.act || {}; S.act[today()] = (S.act[today()] || 0) + n;
     const before = S.xp;
     S.xp += n;
     const t = today();
@@ -213,6 +214,7 @@
     const view = routes[parts[0]] || viewHome;
     $$(".nav a").forEach(a => a.classList.toggle("on", a.dataset.r === (parts[0] || "home")));
     $$(".modal-back").forEach(x => { if (!x.dataset.sticky) x.remove(); });
+    window.onscroll = null; const rp = $("#read-progress"); if (rp) { rp.hidden = true; rp.style.width = "0"; }
     app.innerHTML = "";
     view(parts.slice(1));
     window.scrollTo(0, 0);
@@ -223,6 +225,27 @@
   function greeting() {
     const h = new Date().getHours();
     return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  }
+  function activityCard() {
+    const act = S.act || {}, days = new Set(S.days);
+    const weeks = 18, end = new Date(); end.setHours(0, 0, 0, 0);
+    // columns are weeks starting Monday; the last column contains today
+    const first = new Date(end); first.setDate(end.getDate() - ((end.getDay() + 6) % 7) - (weeks - 1) * 7);
+    const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    let cells = "", total = 0, active = 0;
+    for (let w = 0; w < weeks; w++) for (let dd = 0; dd < 7; dd++) {
+      const d = new Date(first); d.setDate(first.getDate() + w * 7 + dd);
+      const k = key(d), v = act[k] || (days.has(k) ? 10 : 0), future = d > end;
+      if (v) { total += v; active++; }
+      const lvl = future ? "f" : v === 0 ? 0 : v < 20 ? 1 : v < 60 ? 2 : v < 120 ? 3 : 4;
+      cells += `<i class="hm l${lvl} ${k === key(end) ? "today" : ""}" style="grid-column:${w + 1};grid-row:${dd + 1}" title="${d.toDateString()}${future ? "" : `: ${v} XP`}"></i>`;
+    }
+    const msg = active === 0 ? "Your first coding day starts with one lesson." : active < 5 ? "Every square is a day you showed up. I love seeing them light up." : active < 20 ? "Look at all those days! Consistency looks so good on you." : "That's a seriously impressive wall of effort. So proud of you.";
+    return `<div class="card activity">
+      <div class="act-head"><div><h3>Your coding days</h3><p class="muted small">${esc(fmt(msg))}</p></div><div class="act-stats"><span><b>${active}</b> days</span><span><b>${streak()}</b> streak</span><span><b>${S.kisses || 0}</b> 💋</span></div></div>
+      <div class="heatmap" style="grid-template-columns:repeat(${weeks}, 1fr)">${cells}</div>
+      <div class="hm-legend muted small">Less <i class="hm l0"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i> More</div>
+    </div>`;
   }
   function viewHome() {
     const nx = nextLesson();
@@ -257,6 +280,7 @@
           </div>
         </div>
 
+        ${activityCard()}
         <div class="side-cards">
           <a class="card side-card" href="#/gym" style="text-decoration:none;color:inherit">
             <h3>Brain Gym</h3>
@@ -275,17 +299,19 @@
         <div class="section-head"><h2>Your path</h2><span class="muted small">Go in order, or jump to anything you're curious about.</span></div>
         ${TRACKS.map(tr => { const mods = MODS.filter(m => tr.ids.includes(m.id)); if (!mods.length) return ""; const tp = mods.reduce((a, m) => a + modProgress(m), 0) / mods.length; return `
         <div class="track-head"><div><div class="track-part">${esc(tr.part)}</div><h3>${esc(tr.title)}</h3><p class="muted small">${esc(tr.desc)}</p></div><span class="ex-badge ${tp === 1 ? "done" : ""}">${Math.round(tp * 100)}%</span></div>
-        <div class="modules">
-          ${mods.map((m) => { const i = MODS.indexOf(m);
+        <div class="journey">
+          ${mods.map((m, k) => { const i = MODS.indexOf(m);
             const p = modProgress(m), done = modDone(m), cur = m === nx.m && !done;
-            return `<div class="card mod ${done ? "done" : ""} ${cur ? "current" : ""}">
+            return `<div class="stop ${k % 2 ? "right" : "left"} ${done ? "done" : ""} ${cur ? "current" : ""} ${p > 0 && !done ? "started" : ""}">
+            <div class="stop-node" aria-hidden="true">${done ? "✓" : i + 1}${cur ? `<span class="you">You are here</span>` : ""}</div>
+            <div class="card mod ${done ? "done" : ""} ${cur ? "current" : ""}">
               <div class="mod-top"><div class="mod-num">${done ? "✓" : i + 1}</div><div><h3>${esc(m.title)}</h3></div></div>
               <p>${esc(m.tagline || "")}</p>
               <div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div>
               <details class="mod-lessons" ${cur ? "open" : ""}><summary>${m.lessons.length} lessons · ${Math.round(p * 100)}% done</summary>
                 <ol>${m.lessons.map(l => `<li><a href="#/learn/${l.id}"><span class="tick ${lessonDone(l) ? "on" : lessonPartial(l) ? "half" : ""}">${lessonDone(l) ? "✓" : ""}</span>${esc(l.title)}</a></li>`).join("")}</ol>
               </details>
-            </div>`;
+            </div></div>`;
           }).join("")}
         </div>`; }).join("")}
       </div>`;
@@ -359,6 +385,15 @@
       </div></div>`;
 
     $("#mod-jump").onchange = (e) => (location.hash = "#/learn/" + e.target.value);
+    // reading progress bar
+    const prog = $("#read-progress");
+    const onScroll = () => { const art = $(".lesson"); if (!art || !prog) return; const r = art.getBoundingClientRect(); const total = r.height - innerHeight + 120; prog.style.width = Math.max(0, Math.min(100, (-r.top + 80) / Math.max(total, 1) * 100)) + "%"; };
+    window.onscroll = onScroll; onScroll(); if (prog) prog.hidden = false;
+    // gentle reveal as blocks scroll into view
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+      const io = new IntersectionObserver((ents) => ents.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), { rootMargin: "0px 0px -8% 0px" });
+      $$(".lesson > .block, .lesson > .simpler, .lesson > .recap, #exercises > .ex").forEach((el, i) => { if (el.getBoundingClientRect().top > innerHeight) { el.classList.add("reveal"); io.observe(el); } });
+    }
     const st = $("#side-toggle"); if (st) st.onclick = () => $("#sidebar").classList.toggle("collapsed");
 
     // Examples
@@ -918,7 +953,7 @@
   document.title = C.siteTitle || "Pyhearts";
   $(".brand-name").textContent = C.siteTitle || "Pyhearts";
   window.PyRunner.onStatus((s) => {
-    const el = $("#py-status"); el.dataset.s = s;
+    const el = $("#py-status"); el.dataset.s = s; el.title = { idle: "Python is napping", loading: "Loading Python…", ready: "Python is ready", running: "Running your code…", error: "Python couldn't load" }[s];
     $(".lbl", el).textContent = { idle: "Python is napping", loading: "Waking Python… (thinking of you)", ready: "Python ready for you", running: "Running…", error: "Python offline" }[s];
   });
   renderXP();

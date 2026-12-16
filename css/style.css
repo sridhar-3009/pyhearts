@@ -473,3 +473,69 @@ ol.parsons pre.pl { min-width: 0; }
 .toggle { display: flex; gap: .55rem; align-items: center; margin: .35rem 0; cursor: pointer; }
 .toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
 @media (max-width: 640px) { .love-meter .lm-n { display: none; } .love-meter { padding: .2rem .35rem; } }
+
+/* comfortable tap targets on touch screens */
+.kind-tag { font-size: .74rem; }
+@media (max-width: 900px), (pointer: coarse) {
+  .snip { min-height: 36px; padding: .3rem .7rem; font-size: .82rem; border-radius: 9px; }
+  .snips { gap: .4rem; }
+  .select-sm, .select { min-height: 40px; }
+  .btn-sm { min-height: 36px; }
+  .chip { min-height: 34px; }
+  .dot-btn { width: 36px; height: 36px; }
+  .opt { min-height: 44px; }
+  ol.parsons .pbtns .btn { min-width: 38px; min-height: 38px; justify-content: center; }
+}
+
+/* journey map */
+.journey { position: relative; display: grid; gap: 1.1rem; padding: .4rem 0 1rem; }
+.journey::before { content: ""; position: absolute; top: 0; bottom: 0; left: 21px; width: 4px; border-radius: 4px; background: repeating-linear-gradient(180deg, #c9d7ee 0 10px, transparent 10px 18px); }
+.stop { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: .9rem; align-items: start; }
+.stop-node { position: relative; z-index: 1; width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 3px solid #c9d7ee; display: grid; place-items: center; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: .55rem; transition: transform .2s; }
+.stop.started .stop-node { border-color: var(--accent); color: var(--accent-ink); }
+.stop.done .stop-node { background: var(--ok); border-color: var(--ok); color: #fff; }
+.stop.current .stop-node { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 6px var(--accent-soft); animation: nodePulse 2s ease-in-out infinite; }
+@keyframes nodePulse { 50% { box-shadow: 0 0 0 11px rgba(37, 99, 201, .1); } }
+.stop:hover .stop-node { transform: scale(1.06); }
+.you { position: absolute; top: -1.55rem; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: .74rem; font-weight: 700; letter-spacing: .03em; color: #fff; background: var(--accent); padding: .1rem .5rem; border-radius: 99px; }
+.journey .mod { transition: transform .2s, box-shadow .2s; }
+.journey .mod:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(21,32,51,.05), 0 10px 26px rgba(21,32,51,.08); }
+.journey .mod.current { border-color: #b9cdf0; }
+@media (min-width: 900px) {
+  .journey::before { left: 50%; margin-left: -2px; }
+  .stop { grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); }
+  .stop.left .mod { grid-column: 1; grid-row: 1; }
+  .stop.left .stop-node { grid-column: 2; grid-row: 1; }
+  .stop.right .stop-node { grid-column: 2; grid-row: 1; }
+  .stop.right .mod { grid-column: 3; grid-row: 1; }
+  .stop { margin-top: -1.2rem; }
+  .stop:first-child { margin-top: 0; }
+}
+/* activity heatmap */
+.activity { padding: 1.2rem 1.3rem; margin-bottom: 1rem; }
+.act-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: .8rem; }
+.act-head h3 { margin: 0 0 .15rem; }
+.act-head p { margin: 0; }
+.act-stats { display: flex; gap: 1rem; font-size: .88rem; color: var(--muted); }
+.act-stats b { color: var(--ink); font-family: var(--serif); font-size: 1.15rem; margin-right: .15rem; }
+.heatmap { display: grid; grid-template-rows: repeat(7, auto); gap: 4px; }
+.hm { display: block; aspect-ratio: 1; border-radius: 3px; background: #e8eef7; min-width: 0; }
+.hm.l1 { background: #c3d6f5; } .hm.l2 { background: #86acea; } .hm.l3 { background: #4a80db; } .hm.l4 { background: #1f56b3; }
+.hm.lf { background: transparent; border: 1px dashed #e1e7f0; }
+.hm.today { outline: 2px solid #e0567a; outline-offset: 1px; }
+.hm-legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: .6rem; }
+.hm-legend .hm { width: 12px; height: 12px; }
+/* reading progress + reveal */
+.read-progress { position: absolute; left: 0; bottom: -1px; height: 3px; width: 0; background: linear-gradient(90deg, var(--accent), #e0567a); border-radius: 0 3px 3px 0; transition: width .1s linear; }
+.topbar { position: sticky; }
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .5s ease; }
+.reveal.in { opacity: 1; transform: none; }
+@media (max-width: 640px) { .heatmap { gap: 3px; } .act-stats { gap: .7rem; } .stop { gap: .65rem; grid-template-columns: 40px minmax(0, 1fr); } .stop-node { width: 40px; height: 40px; } .journey::before { left: 18px; } .you { font-size: .72rem; } }
+@media (min-width: 760px) {
+  .activity { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 2rem; align-items: center; }
+  .activity .act-head { grid-column: 1; grid-row: 1 / span 2; flex-direction: column; margin: 0; }
+  .activity .heatmap { grid-column: 2; grid-row: 1; grid-template-columns: repeat(18, 14px) !important; gap: 4px; }
+  .activity .hm-legend { grid-column: 2; grid-row: 2; }
+}
+@media (max-width: 520px) { .py-status .lbl { display: none; } .py-status { padding: .4rem; } }
+@media (max-width: 899px) { .you { left: -2px; transform: none; } }
