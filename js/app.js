@@ -12,7 +12,7 @@
   const app = $("#app");
 
   // ── State ─────────────────────────────────────────────
-  const blank = () => ({ name: "", xp: 0, days: [], done: {}, firstTry: {}, attempts: {}, hints: {}, sawSolution: {}, code: {}, quiz: {}, predict: {}, gym: {}, lessons: {}, modules: {}, playground: "", coach: {}, drills: {}, drillTries: {}, typed: {} });
+  const blank = () => ({ name: "", xp: 0, days: [], done: {}, firstTry: {}, attempts: {}, hints: {}, sawSolution: {}, code: {}, quiz: {}, predict: {}, gym: {}, lessons: {}, modules: {}, playground: "", coach: {}, drills: {}, drillTries: {}, typed: {}, love: 0, kisses: 0, lastGift: "", sound: true, vibrate: true });
   let S;
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { S = blank(); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -21,6 +21,7 @@
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   function addXP(n) {
+    lastGain = n;
     const before = S.xp;
     S.xp += n;
     const t = today();
@@ -29,13 +30,13 @@
     save();
     renderXP(true);
     if (rankOf(before)[1] !== rankOf(S.xp)[1]) setTimeout(() => {
-      confetti();
+      confetti(); sound("level"); buzz([40, 50, 40]);
       modal(`<div class="heart">★</div><h2>Level up!</h2><p class="muted">You're now a</p><div class="rank-big">${esc(rankOf(S.xp)[1])}</div><div class="note">${esc(fmt(pick(["Look at you climbing, {name}! I'm so proud of you.", "New title unlocked. It suits you, just like everything else does.", "You earned this one, love. Every single XP."])))}<span class="sig">${esc(C.myName)} ♡</span></div><button class="btn btn-primary" data-close style="margin-top:1rem">Keep going</button>`,
         (back, close) => $$("[data-close]", back).forEach(b => b.addEventListener("click", close)));
     }, 1500);
     const coupon = (C.rewards || []).find(r => before < r.xp && S.xp >= r.xp);
     if (coupon) setTimeout(() => {
-      confetti();
+      confetti(); sound("love");
       modal(`<div class="heart">🎟</div><h2>You unlocked a love coupon!</h2><div class="coupon"><div class="coupon-from">From ${esc(C.myName)}, for ${esc(herName())}</div><div class="coupon-title">${esc(fmt(coupon.title))}</div><div class="coupon-foot">Valid forever · redeem with a screenshot</div></div><div style="margin-top:1.1rem;display:flex;gap:.6rem;justify-content:center"><a class="btn" href="#/notes" data-close>See all coupons</a><button class="btn btn-primary" data-close>Yay!</button></div>`,
         (back, close) => $$("[data-close]", back).forEach(b => b.addEventListener("click", close)));
     }, 3200);
@@ -63,12 +64,79 @@
   const nextRank = (xp) => RANKS.find(r => r[0] > xp);
   // Combo: consecutive correct answers. Big celebrations at 3, 5, 10, 15...
   let combo = 0;
+  // ── Delight: sounds, hearts, love meter, lucky bonus ──
+  let actx = null;
+  function tone(freq, start, dur, type = "sine", vol = 0.12) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, actx.currentTime + start);
+    g.gain.linearRampToValueAtTime(vol, actx.currentTime + start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + start + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(actx.currentTime + start); o.stop(actx.currentTime + start + dur + 0.05);
+  }
+  function sound(kind) {
+    if (!S.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      const seqs = {
+        correct: [[880, 0, .18], [1318.5, .09, .28]],
+        combo: [[784, 0, .14], [988, .07, .14], [1175, .14, .14], [1568, .21, .3]],
+        level: [[523.3, 0, .2], [659.3, .12, .2], [784, .24, .2], [1046.5, .36, .5]],
+        love: [[659.3, 0, .25, "triangle"], [830.6, .15, .25, "triangle"], [987.8, .3, .25, "triangle"], [1318.5, .45, .6, "triangle"]],
+        lucky: [[1568, 0, .08], [2093, .06, .08], [1568, .12, .08], [2093, .18, .25]],
+        tap: [[1046.5, 0, .12, "triangle", .08]],
+      };
+      (seqs[kind] || seqs.correct).forEach(([f, t, d, ty, v]) => tone(f, t, d, ty || "sine", v));
+    } catch {}
+  }
+  const buzz = (ms) => { if (S.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch {} };
+  let lastClicked = null, lastGain = 0;
+  document.addEventListener("pointerdown", (e) => { lastClicked = e.target.closest("button, .opt") || e.target; }, true);
+  function hearts(n = 10, el = lastClicked) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = el && el.isConnected ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    for (let i = 0; i < n; i++) {
+      const h = document.createElement("span");
+      h.className = "fly-heart"; h.textContent = Math.random() < .2 ? "💋" : "♥";
+      h.style.left = x + "px"; h.style.top = y + "px";
+      h.style.setProperty("--dx", (Math.random() - .5) * 160 + "px");
+      h.style.setProperty("--dy", -(Math.random() * 120 + 70) + "px");
+      h.style.setProperty("--s", (Math.random() * .7 + .7).toFixed(2));
+      h.style.color = ["#2563c9", "#7fb2f0", "#e0567a", "#4f46e5"][i % 4];
+      h.style.animationDelay = (i * 25) + "ms";
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 1400);
+    }
+  }
+  function renderLove(pulse) {
+    const el = $("#love-meter"); if (!el) return;
+    const pct = Math.round((S.love || 0) * 10);
+    el.querySelector(".lm-fill").setAttribute("y", String(24 - 24 * pct / 100));
+    el.querySelector(".lm-fill").setAttribute("height", String(24 * pct / 100));
+    el.title = `Love meter: ${S.love || 0}/10. Fill it with correct answers! (${S.kisses || 0} kisses earned)`;
+    el.querySelector(".lm-n").textContent = `${S.love || 0}/10`;
+    if (pulse) { el.classList.remove("beat"); void el.offsetWidth; el.classList.add("beat"); }
+  }
   function hit() {
+    sound("correct"); buzz(25); hearts(8);
+    S.love = (S.love || 0) + 1;
+    if (S.love >= 10) {
+      S.love = 0; S.kisses = (S.kisses || 0) + 1;
+      setTimeout(() => { sound("love"); buzz([30, 60, 30]); for (let k = 0; k < 4; k++) setTimeout(() => hearts(14, document.body), k * 220); toast(pick(C.loveFull || ["💙 Love meter full!"])); }, 700);
+    }
+    save(); renderLove(true);
+    if (lastGain > 0 && Math.random() < 0.12) {
+      const bonus = lastGain;
+      setTimeout(() => { addXP(bonus); sound("lucky"); toast(pick(C.lucky || ["Lucky! Double XP!"]), bonus); }, 1500);
+    }
     combo++;
     const pill = $("#combo-pill");
     if (pill) { pill.hidden = combo < 2; pill.textContent = `🔥 ${combo} in a row`; pill.classList.remove("pop"); void pill.offsetWidth; pill.classList.add("pop"); }
     if (combo === 3 || combo === 5 || (combo >= 10 && combo % 5 === 0)) {
-      setTimeout(() => { confetti(); toast(pick(C.combo || ["{n} in a row!"]).replaceAll("{n}", combo)); }, 900);
+      setTimeout(() => { confetti(); sound("combo"); toast(pick(C.combo || ["{n} in a row!"]).replaceAll("{n}", combo)); }, 900);
     }
   }
   function miss() { combo = 0; const pill = $("#combo-pill"); if (pill) pill.hidden = true; }
@@ -817,6 +885,12 @@
         <button class="btn btn-primary" id="nm-save">Save</button>
       </div>
       <div class="card" style="padding:1.4rem;margin-top:1rem">
+        <h3 style="margin-top:0">Fun stuff</h3>
+        <label class="toggle"><input type="checkbox" id="opt-sound" ${S.sound ? "checked" : ""}> Sounds when you get things right</label>
+        <label class="toggle"><input type="checkbox" id="opt-vib" ${S.vibrate ? "checked" : ""}> Little vibration on phones</label>
+        <p class="muted small" style="margin:.6rem 0 0">Love meter: ${S.love || 0}/10 · Kisses earned: <b>${S.kisses || 0}</b> 💋 (claim them in person!)</p>
+      </div>
+      <div class="card" style="padding:1.4rem;margin-top:1rem">
         <h3 style="margin-top:0">Your progress</h3>
         <p class="muted">Progress is saved in this browser. To move it to another device, download it here and upload it there.</p>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
@@ -825,6 +899,8 @@
           <button class="btn btn-ghost" id="rst" style="color:var(--err)">Reset everything</button>
         </div>
       </div></div>`;
+    $("#opt-sound").onchange = (e) => { S.sound = e.target.checked; save(); if (S.sound) sound("correct"); };
+    $("#opt-vib").onchange = (e) => { S.vibrate = e.target.checked; save(); buzz(30); };
     $("#nm-save").onclick = () => { S.name = $("#nm").value.trim(); save(); toast("Saved! Hi {name}."); };
     $("#exp").onclick = () => {
       const a = document.createElement("a");
@@ -846,11 +922,20 @@
     $(".lbl", el).textContent = { idle: "Python is napping", loading: "Waking Python… (thinking of you)", ready: "Python ready for you", running: "Running…", error: "Python offline" }[s];
   });
   renderXP();
-  $(".brand-mark").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); const el = e.currentTarget; el.classList.remove("beat"); void el.offsetWidth; el.classList.add("beat"); toast(pick(C.heartTaps || ["♡"])); });
+  renderLove();
+  $(".brand-mark").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); const el = e.currentTarget; el.classList.remove("beat"); void el.offsetWidth; el.classList.add("beat"); sound("tap"); hearts(6, el); toast(pick(C.heartTaps || ["♡"])); });
   document.body.insertAdjacentHTML("beforeend", `<footer class="foot">Made with <span>♥</span> for ${esc(herName() || "you")} by ${esc(C.myName)}</footer>`);
   const hr = new Date().getHours();
   if (herName() && (hr >= 23 || hr < 4) && C.lateNight) setTimeout(() => toast(pick(C.lateNight)), 1200);
-  else if (herName() && S.days.length && !S.days.includes(today()) && C.comeback) setTimeout(() => toast(pick(C.comeback)), 900);
+  if (herName() && S.lastGift !== today() && C.dailyGift) {
+    const first = !S.days.length;
+    S.lastGift = today(); save();
+    setTimeout(() => {
+      const greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+      modal(`<div class="gift">🎁</div><h2>${greet}, ${esc(herName())}!</h2><p class="muted">${first ? "Your very first gift. Welcome to your coding journey." : "Your daily gift is here."}</p><div class="note">${esc(fmt(pick(S.days.length ? C.dailyGift.concat(C.comeback || []) : C.dailyGift)))}<span class="sig">${esc(C.myName)} ♡</span></div><button class="btn btn-primary" id="gift-open" style="margin-top:1.1rem">Open it: +15 XP</button>`,
+        (back, close) => $("#gift-open", back).addEventListener("click", () => { close(); addXP(15); sound("lucky"); buzz(30); hearts(16, $("#xp-pill")); confetti(); toast("+15 XP gift. Now go be brilliant, {name}. ♡", 15); }));
+    }, 700);
+  }
   window.addEventListener("hashchange", route);
   route();
   if (!herName()) {

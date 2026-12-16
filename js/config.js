@@ -42,6 +42,12 @@ window.CONFIG = {
     "Pretty AND efficient? Your code and your smile, both.",
     "That's my girl. Straight to the answer.",
     "You make hard things look soft and easy. Kind of like how you make my bad days better.",
+    "First try! Somewhere a computer science professor just felt a disturbance.",
+    "You make Python look easy and me look lucky.",
+    "Perfect. I'm adding this to the list of reasons I love you. It's a long list.",
+    "Nailed it, gorgeous. Keep going, I'm watching (proudly).",
+    "That code was cleaner than my room will ever be. Impressive, {name}.",
+    "Correct! You're officially too smart for me. Please keep me anyway.",
   ],
 
   // Passed after some failed attempts: praise the persistence.
@@ -63,6 +69,9 @@ window.CONFIG = {
     "I'm so proud of you right now I'm smiling at my screen like an idiot.",
     "Every senior engineer was once stuck exactly like that. You got through it. Proud of you, love.",
     "That bug never stood a chance against you.",
+    "You fought that bug and won. My hero.",
+    "See what happens when you don't give up? Magic. And you.",
+    "That was hard and you did it anyway. I'm so, so proud of you.",
   ],
 
   // Gentle words when something fails. Keep them kind!
@@ -94,6 +103,10 @@ window.CONFIG = {
     "Correct. If quizzes were dates, you'd ace every one.",
     "Nailed it. Gold star and a forehead kiss for you.",
     "Correct! Your brain is so beautiful. Your face too, obviously.",
+    "Correct! You're on a roll, beautiful.",
+    "Yes! Your brain deserves a kiss for that one.",
+    "Right answer. You're so good at this, it's unfair.",
+    "Correct! I'd high-five you, but I'd rather hug you.",
   ],
 
   // "Predict the output" answered correctly.
@@ -258,6 +271,32 @@ window.CONFIG = {
     "You're cute when you're concentrating.",
     "I'm proud of you. Always.",
     "Psst. You're amazing.",
+  ],
+
+  // Lucky double XP (happens randomly on correct answers).
+  lucky: [
+    "Lucky you! Double XP, because you're cute.",
+    "Surprise bonus! The universe agrees you're amazing.",
+    "Double XP! Don't ask why. You just deserve it.",
+    "Bonus round! That's what happens when you're this lovable.",
+    "Double XP unlocked. Spend it wisely (on more coding, then on me).",
+  ],
+
+  // When the love meter fills up (10 correct answers).
+  loveFull: [
+    "💋 Love meter full! That's one real kiss you can claim from me.",
+    "💙 Heart full! 10 correct answers = 10 reasons I'm proud of you.",
+    "💋 Kiss unlocked! Show me this screen and collect it.",
+    "💙 You filled my heart again. You do that a lot, you know.",
+  ],
+
+  // Daily gift on her first visit of the day.
+  dailyGift: [
+    "Here's a little gift for showing up today. I love that you keep coming back.",
+    "A gift, just for being you. Now go make that brain sparkle.",
+    "Daily reward! Because consistency is attractive and you have tons of it.",
+    "You came back! That made my day. Here's something for you.",
+    "For my favourite coder. Spend it well.",
   ],
 
   // A personal note unlocked when she finishes each module (key = module id).
