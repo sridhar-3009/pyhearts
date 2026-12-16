@@ -97,6 +97,9 @@ button { font: inherit; cursor: pointer; }
 .up-next { list-style: none; padding: 0; margin: .3rem 0 .6rem; display: grid; gap: .25rem; font-size: .92rem; color: var(--muted); }
 .up-next li { display: flex; gap: .55rem; align-items: center; }
 .up-next li.cur { color: var(--ink); font-weight: 600; }
+.rank-row { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin-top: 1rem; }
+.rank-pill { background: #fff4e0; color: #9a5b06; font-weight: 700; font-size: .85rem; padding: .25rem .75rem; border-radius: 99px; }
+.rank-big { font-family: var(--serif); font-size: 1.7rem; font-weight: 600; color: var(--accent-ink); margin: .1rem 0 1rem; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; margin-top: .4rem; }
 .stat { padding: .7rem .2rem 0; }
 .stat b { display: block; font-family: var(--serif); font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -170,6 +173,7 @@ pre.out.empty { color: var(--muted); font-style: italic; font-family: var(--sans
 .callout > div > :last-child { margin-bottom: 0; }
 .callout.analogy { background: #eef3fb; } .callout.analogy .ic { color: #3b4fb8; }
 .callout.tip { background: var(--ok-soft); } .callout.tip .ic { color: var(--ok); }
+.callout.fun { background: #e9f6fb; } .callout.fun .ic { color: #0e6f8a; }
 .callout.warn { background: var(--warn-soft); } .callout.warn .ic { color: var(--warn); }
 
 .interact { border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.2rem; background: var(--panel); }

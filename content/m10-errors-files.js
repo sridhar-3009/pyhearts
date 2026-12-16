@@ -504,3 +504,64 @@ for args, want in cases:
     },
   ],
 });
+
+// ── Enrichment: deeper explanations, real-life notes, common mistakes, line-by-line walkthroughs ──
+(function () {
+  const m = COURSE.modules.find(x => x.id === "m10");
+  const L = (id) => m.lessons.find(l => l.id === id);
+  const E = (id) => m.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  function enrich(id, { early = [], late = [], simpler = "" }) {
+    const l = L(id);
+    l.body.splice(1, 0, ...early);
+    let qi = -1; l.body.forEach((b, i) => { if (b.t === "quiz") qi = i; });
+    l.body.splice(qi < 0 ? l.body.length : qi, 0, ...late);
+    l.simpler += simpler;
+  }
+  function walk(id, html, hint) { const e = E(id); e.explain += html; if (hint) e.hints.push(hint); }
+
+  enrich("m10-l1", {
+    early: [{ t: "text", html: `<h3>Why programs need a safety net</h3><p>Real programs deal with messy things: people type "twenty" instead of 20, files go missing, the internet drops. Without protection, one bad value crashes the whole program and the user sees a scary red error.</p><p><code>try</code> and <code>except</code> are the safety net. You say: "<i>try</i> this risky line; if this specific kind of error happens, don't crash, do <i>this</i> instead."</p><p>Walk through <code>int("abc")</code> inside a try. Python starts the conversion, realises "abc" isn't a number, and raises a <code>ValueError</code>. Instead of stopping the program, it jumps straight to the matching <code>except ValueError:</code> block and runs that. Any lines in the try block <i>after</i> the failing line are skipped. If nothing goes wrong, the except block is skipped entirely.</p><p>The <code>else</code> block runs only when no error happened, and <code>finally</code> runs no matter what, which makes it perfect for clean-up like closing things.</p>` }],
+    late: [
+      { t: "fun", html: `Every app that takes payments wraps its network calls in try/except. If the bank's server is slow or down, the app catches the error and shows "Payment failed, please try again" instead of crashing mid-purchase.` },
+      { t: "mistake", html: `<p>Catching <i>everything</i> with a bare <code>except:</code>.</p><pre>try:\n    total = price * quantity\nexcept:\n    print("Something went wrong")</pre><p>This hides real bugs: if you misspell <code>quantity</code>, the NameError gets swallowed and you'll never know why. Catch the specific error you expect, like <code>except ValueError:</code>, so other mistakes still show up loudly.</p>` },
+    ],
+    simpler: `<p>Think of a trapeze artist with a net. <code>try</code> is the jump. <code>except</code> is the net that catches a fall, so the show goes on instead of ending in disaster.</p>`,
+  });
+  walk("m10-l1-e1", `<p><b>Line by line:</b> inside <code>try</code>, <code>int(text)</code> attempts the conversion and, if it works, the function returns the number straight away. If the text isn't a whole number, Python raises <code>ValueError</code>, jumps to the <code>except ValueError:</code> line, and we return <code>None</code> to say "no number here".</p>`, `The shape is:<pre>try:\n    return int(text)\nexcept ValueError:\n    return None</pre>`);
+  walk("m10-l1-e2", `<p><b>Line by line:</b> <code>good</code> collects only the values that convert. For each item, <code>float(x)</code> is tried; if it fails, <code>pass</code> quietly skips it. After the loop, an empty <code>good</code> means nothing was usable, so return 0 (and avoid dividing by zero). Otherwise divide the sum by the count and round to 2 decimals.</p>`);
+  walk("m10-l1-e3", `<p><b>Line by line:</b> <code>while True</code> keeps asking forever. If <code>int(text)</code> works, <code>break</code> leaves the loop with <code>n</code> set. If it fails, the except block prints a friendly message and the loop asks again. Once out of the loop, we know <code>n</code> is a real number, so we print double it.</p>`);
+
+  enrich("m10-l2", {
+    early: [{ t: "text", html: `<h3>Raising errors on purpose</h3><p>So far errors happened <i>to</i> us. Now we cause them on purpose, and that's a good thing. When a function gets a value that makes no sense, like withdrawing -50 from a bank account, the worst thing it can do is quietly carry on and produce nonsense. The best thing is to stop loudly with a clear message.</p><p>That's what <code>raise</code> does: <code>raise ValueError("amount must be positive")</code> stops the function immediately and sends the error up to whoever called it. They can catch it with try/except, or let it crash with a helpful message.</p><p>This is called <b>validation</b>: checking inputs at the door. A good pattern is a few <code>if</code> checks at the top of the function, each raising an error, followed by the real work. By the time you reach the real work, you know the data is safe. Programmers call these checks "guard clauses", because they guard the door.</p><p>Which error type? Use <code>ValueError</code> when the type is right but the value is wrong (a negative amount), and <code>TypeError</code> when the type itself is wrong (a number where text was expected).</p>` }],
+    late: [
+      { t: "fun", html: `When a website says "Password must be at least 8 characters", that's validation. Behind the scenes the server raises an error for the bad input, and the website catches it and shows you the message in red under the box.` },
+      { t: "mistake", html: `<p>Returning a weird value instead of raising:</p><pre>def withdraw(balance, amount):\n    if amount &gt; balance:\n        return "error"\n    return balance - amount</pre><p>Now the caller might do maths with the text "error" and crash somewhere far away, which is much harder to debug. Raise instead: <code>raise ValueError("insufficient funds")</code>. The problem is reported exactly where it happened.</p>` },
+    ],
+    simpler: `<p>A bouncer at a club checks IDs at the door. If something's wrong, they stop you right there and say why. <code>raise</code> is your function's bouncer: bad values get stopped at the door with a clear reason, so they never cause trouble inside.</p>`,
+  });
+  walk("m10-l2-e1", `<p><b>Line by line:</b> the first guard rejects zero or negative amounts with a <code>ValueError</code>. The second guard rejects withdrawing more than the balance. Only if both guards pass do we reach <code>return balance - amount</code>, the real work. Each <code>raise</code> stops the function immediately, so nothing after it runs.</p>`);
+  walk("m10-l2-e2", `<p><b>Line by line:</b> first check the type with <code>isinstance(name, str)</code> and raise <code>TypeError</code> if it isn't text. Then <code>3 &lt;= len(name) &lt;= 15</code> checks the length in one neat chained comparison. The loop checks every character is a letter, digit or underscore. If everything passes, return the cleaned name in lowercase.</p>`);
+
+  enrich("m10-l3", {
+    early: [{ t: "text", html: `<h3>Why files matter</h3><p>Variables disappear when a program ends. Files are how programs <i>remember</i>: saved games, notes, settings, scores. Python makes them simple.</p><p>The pattern is always <code>with open(filename, mode) as f:</code>. The mode says what you want: <code>"r"</code> to read (the default), <code>"w"</code> to write (it <b>replaces</b> everything already there), and <code>"a"</code> to append (adds to the end). The <code>with</code> part closes the file automatically when the indented block ends, even if an error happens.</p><p>A worked example: <code>f.write("milk\\n")</code> writes the word milk and a newline. Write three items and the file holds three lines. Reading it back with <code>f.read()</code> gives one long string, "milk\\neggs\\nbread\\n", and <code>.splitlines()</code> chops that into the list ["milk", "eggs", "bread"]. Note that <code>write</code> only accepts text, so numbers must be converted with <code>str()</code> first.</p>` }],
+    late: [
+      { t: "fun", html: `Spreadsheets are often saved as CSV files: plain text where each line is a row and commas separate the columns, exactly like the score log in this lesson. Banks, schools and scientists swap data in CSV every day.` },
+      { t: "mistake", html: `<p>Opening with <code>"w"</code> when you meant to add:</p><pre>with open("scores.txt", "w") as f:\n    f.write("Hari,95\\n")</pre><p>Every run wipes the file and keeps only the newest score. To keep adding lines, use append mode: <code>open("scores.txt", "a")</code>.</p>` },
+    ],
+    simpler: `<p>A file is a notebook your program keeps in a drawer. "w" tears out all the pages and writes fresh, "a" writes on the next empty page, and "r" just reads. <code>with</code> makes sure the notebook goes back in the drawer when you're done.</p>`,
+  });
+  walk("m10-l3-e1", `<p><b>Line by line:</b> <code>save_list</code> opens the file in <code>"w"</code> mode and writes each item followed by <code>"\\n"</code>, so every item gets its own line. <code>load_list</code> opens it for reading, <code>f.read()</code> grabs everything as one string, and <code>.splitlines()</code> turns that into a list again, without the newline characters.</p>`, `The shape is:<pre>with open(filename, "w") as f:\n    for item in items:\n        f.write(item + "\\n")</pre>`);
+  walk("m10-l3-e2", `<p><b>Line by line:</b> the try block reads the whole file into <code>text</code>. If the file doesn't exist, <code>FileNotFoundError</code> is caught and we return (0, 0, 0). Otherwise: <code>splitlines()</code> counts lines, <code>split()</code> splits on any spaces to count words, and <code>len(text)</code> counts characters.</p>`);
+
+  enrich("m10-l4", {
+    early: [{ t: "text", html: `<h3>Don't reinvent the wheel</h3><p>Python ships with hundreds of ready-made modules: the "standard library". Need pi or square roots? <code>math</code>. Dice rolls or shuffling? <code>random</code>. Dates? <code>datetime</code>. Counting things? <code>collections.Counter</code>.</p><p>There are two ways to import. <code>import math</code> brings in the whole module, and you use it with a dot: <code>math.sqrt(16)</code>. <code>from math import sqrt</code> brings in just one thing, so you write <code>sqrt(16)</code>. The first is clearer about where things come from; the second is shorter.</p><p>A worked example: <code>random.randint(1, 6)</code> gives a whole number from 1 to 6, <b>including</b> 6, unlike <code>range</code>, which stops before the end. <code>Counter(["a", "b", "a"])</code> instantly counts to {"a": 2, "b": 1}, replacing the manual dictionary loop you wrote earlier. Knowing what's in the toolbox makes you faster than writing everything yourself.</p>` }],
+    late: [
+      { t: "fun", html: `Video games use <code>random</code>-style generators for loot drops and shuffled levels. Scientists use <code>random.seed()</code> to make "random" experiments repeatable, so another lab can get exactly the same results.` },
+      { t: "mistake", html: `<p>Naming your own file <code>random.py</code> (or <code>math.py</code>). Then <code>import random</code> loads <i>your</i> file instead of Python's, and you get confusing errors like "module 'random' has no attribute 'randint'". Never name your files after modules you want to import.</p>` },
+    ],
+    simpler: `<p>Modules are like apps on your phone. Your phone can do a lot by itself, but you install a calculator, a calendar or a dice app when you need it. <code>import</code> is "open the app", and the dot is "use one of its buttons".</p>`,
+  });
+  walk("m10-l4-e1", `<p><b>Line by line:</b> <code>import math</code> gives us <code>math.pi</code>. The area is pi × r², written <code>math.pi * radius ** 2</code> (<code>**</code> means power). The circumference is 2 × pi × r. Both are rounded to 2 decimals and returned together as a tuple.</p>`);
+  walk("m10-l4-e2", `<p><b>Line by line:</b> <code>roll_dice</code> starts an empty list and, <code>n</code> times, appends <code>random.randint(1, 6)</code>. The <code>_</code> is a name for a loop variable we don't need. <code>roll_summary</code> reuses that function and passes the rolls to <code>Counter</code>, which counts how many times each face appeared.</p>`, `The shape is:<pre>rolls = []\nfor _ in range(n):\n    rolls.append(random.randint(1, 6))\nreturn rolls</pre>`);
+  walk("m10-l4-e3", `<p><b>Line by line:</b> build the target date in this year with <code>date(today.year, month, day)</code>. If it has already passed (<code>target &lt; today</code>), use the same date next year instead. Subtracting two dates gives a time gap, and <code>.days</code> turns it into a whole number of days.</p>`);
+})();

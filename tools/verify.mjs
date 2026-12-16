@@ -44,7 +44,7 @@ for (const m of ctx.COURSE.modules) {
         if (!Array.isArray(b.lines) || b.lines.length < 3) problems.push(`${where}: parsons needs 3+ lines`);
         else if (new Set(b.lines).size !== b.lines.length) problems.push(`${where}: parsons lines must be unique`);
         else jobs.push(b.output !== undefined ? { kind: "predict", where, code: b.lines.join("\n"), answer: b.output, inputs: [] } : { kind: "example", where, code: b.lines.join("\n"), error: false, inputs: [] });
-      } else if (!["text", "code", "analogy", "tip", "warn", "steps", "table"].includes(b.t)) {
+      } else if (!["text", "code", "analogy", "tip", "warn", "steps", "table", "fun", "mistake"].includes(b.t)) {
         problems.push(`${where}: unknown block type`);
       }
     });

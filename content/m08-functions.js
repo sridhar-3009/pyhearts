@@ -671,3 +671,115 @@ assert "**" not in _src and "pow(" not in _src, "Don't use ** or pow; multiply r
     },
   ],
 });
+
+// ── Enrichment: deeper explanations, real-life uses, common mistakes, walkthroughs ──
+(function () {
+  const mod = COURSE.modules.find(m => m.id === "m08");
+  const L = (id) => mod.lessons.find(l => l.id === id);
+  const E = (id) => mod.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  const before = (id, blocks) => { const b = L(id).body; const i = b.findIndex(x => x.t === "predict" || x.t === "quiz"); b.splice(i < 0 ? b.length : i, 0, ...blocks); };
+  const end = (id, blocks) => { const b = L(id).body; const i = b.map(x => x.t).lastIndexOf("quiz"); b.splice(i < 0 ? b.length : i, 0, ...blocks); };
+  const walk = (id, html) => { E(id).explain = html; };
+  const hint = (id, h) => { E(id).hints.push(h); };
+
+  // l1 defining and calling
+  before("m08-l1", [
+    { t: "text", html: `<h3>Defining is not running</h3><p>This is the idea that confuses almost everyone at first, so let's be very clear: writing <code>def greet():</code> and the lines under it does <b>not</b> run them. It only teaches Python a new word. Python reads the definition, remembers it, and moves on. Nothing is printed.</p><p>The code inside only runs when you <b>call</b> the function by writing its name with brackets: <code>greet()</code>. Each call runs the whole body again, from the top.</p><p>Follow the order Python actually takes in the example below: it reads the <code>def</code> (remembers it), prints "Start", then at <code>greet()</code> it <b>jumps into</b> the function, runs its lines, and <b>jumps back</b> to just after the call. Then the second call does the same. Finally "End" is printed.</p>` },
+    { t: "code", code: `def greet():\n    print("  (inside greet) Hello!")\n\nprint("Start")\ngreet()\ngreet()\nprint("End")`, run: true },
+    { t: "mistake", html: `<p>Calling a function before it's defined:</p><pre class="code">greet()\n\ndef greet():\n    print("Hello")\n# NameError: name 'greet' is not defined</pre><p>Python reads top to bottom, so at the first line it hasn't learned the word <code>greet</code> yet. Put your <code>def</code>s at the top and the calls underneath. The other classic: writing <code>greet</code> without brackets, which doesn't call it at all.</p>` },
+  ]);
+  end("m08-l1", [
+    { t: "fun", html: `Every button in every app runs a function. Tapping the heart on Instagram calls something like <code>like_post()</code>. Pressing play on Spotify calls <code>play()</code>. The function was defined once by a developer, and it's called millions of times a day by everyone tapping.` },
+    { t: "predict", code: `def hello():\n    print("Hi")\nprint("Start")\nhello()\nhello()\nprint("End")`, answer: "Start\nHi\nHi\nEnd", explain: "The def only defines hello, it prints nothing. Then Start, then two calls each print Hi, then End." },
+  ]);
+  walk("m08-l1-e1", `<ol><li><code>def greet():</code>: teaches Python a new command called greet. The brackets are empty because it needs no inputs.</li><li><code>print("Good morning!")</code> is indented, so it belongs to the function.</li><li>The three <code>greet()</code> lines are <b>not</b> indented: they're outside the function, and each one runs the function body once.</li></ol><p>Define once, call as many times as you like.</p>`);
+  walk("m08-l1-e2", `<ol><li><code>def box():</code> starts the definition.</li><li>The three indented <code>print</code> lines are the body: the top edge, the middle and the bottom edge.</li><li>An empty line, then <code>box()</code> twice with no indent. Each call prints all three lines, so you see two boxes.</li></ol><p>If you see nothing at all, you probably forgot to call it, or indented the calls so they became part of the function.</p>`);
+
+  // l2 parameters and return
+  before("m08-l2", [
+    { t: "text", html: `<h3>Following a call step by step</h3><p>Let's trace <code>x = rectangle_area(3, 4)</code> like Python does:</p><ol><li>Python sees the call and jumps into the function. The <b>arguments</b> are copied into the <b>parameters</b> in order: <code>width = 3</code>, <code>height = 4</code>.</li><li>It runs the body: <code>return width * height</code> works out 12.</li><li><code>return</code> does two things: it <b>ends</b> the function immediately, and it sends 12 back to where the call was.</li><li>Back outside, the call <code>rectangle_area(3, 4)</code> is replaced by its answer, so the line becomes <code>x = 12</code>.</li></ol><p>That last step is why return is so powerful: the result can be stored, printed, added, or passed into another function, like Lego bricks clicking together.</p>` },
+    { t: "mistake", html: `<p>Printing instead of returning:</p><pre class="code">def double(x):\n    print(x * 2)\n\nresult = double(5)   # shows 10\nprint(result + 1)    # TypeError: None + 1</pre><p>The function shows 10 on screen but gives nothing back, so <code>result</code> is <code>None</code>. If other code needs to <i>use</i> the answer, write <code>return x * 2</code>. Use print only when the job is "show something to a person".</p>` },
+  ]);
+  end("m08-l2", [
+    { t: "fun", html: `Google Maps has functions like <code>eta(route)</code> that <b>return</b> minutes. The app then uses that number in many places: the big ETA text, the "arrive by" time, and choosing the fastest route. If it only printed the number, nothing else could use it.` },
+    { t: "predict", code: `def add(a, b):\n    return a + b\n    print("never")\n\nx = add(2, 3)\nprint(x * 2)`, answer: "10", explain: "add returns 5, so the print after return never runs (return ends the function). x is 5, and 5 * 2 is 10." },
+  ]);
+  walk("m08-l2-e1", `<ol><li><code>def rectangle_area(width, height):</code>: two parameters, filled in by whoever calls the function.</li><li><code>return width * height</code>: calculate the area and hand it back. No print inside, so the caller decides what to do with it.</li><li><code>print(rectangle_area(3, 4))</code>: the call becomes 12, and that's what gets printed.</li></ol><p>The checker calls your function with other sizes too, which is why returning (not printing) matters.</p>`);
+  hint("m08-l2-e1", `The shape: <code>def rectangle_area(width, height):</code> then indented <code>return width * height</code>`);
+  walk("m08-l2-e2", `<ol><li><code>if score &gt;= 90: return "A"</code>: check the highest band first.</li><li><code>elif score &gt;= 75: return "B"</code>: we only get here if the score is below 90, so this really means 75 to 89.</li><li><code>elif score &gt;= 50: return "C"</code>: the same idea for 50 to 74.</li><li><code>return "F"</code>: if none of the returns ran, the score must be below 50.</li></ol><p>Each return ends the function, so only one letter is ever returned. Order matters: checking 50 first would give a C to everyone above 50.</p>`);
+  walk("m08-l2-e3", `<ol><li><code>celsius_to_fahrenheit(c)</code> just returns the formula's result.</li><li>Inside <code>describe_temp(c)</code>, we <b>call</b> the first function: <code>f = celsius_to_fahrenheit(c)</code>. For 100 that's 212.0.</li><li><code>return f"{c}C is {f}F"</code> builds the sentence from both numbers.</li></ol><p>This is the whole point of return: one function's answer becomes another function's ingredient.</p>`);
+
+  // l3 defaults and keywords
+  before("m08-l3", [
+    { t: "text", html: `<h3>Three calls, three behaviours</h3><p>With <code>def with_tax(price, rate=0.2):</code>, watch how Python fills the parameters:</p><ul><li><code>with_tax(100)</code>: price = 100, and rate isn't given, so it uses its default 0.2.</li><li><code>with_tax(50, 0.1)</code>: values fill the parameters in order: price = 50, rate = 0.1.</li><li><code>with_tax(rate=0.05, price=20)</code>: <b>keyword arguments</b> name the parameter, so the order doesn't matter.</li></ul><p>Two rules keep it all working: in the <code>def</code>, parameters with defaults go <b>after</b> the ones without; and in a call, plain (positional) values come <b>before</b> named ones. Defaults are perfect for "usually this, but sometimes that" settings.</p>` },
+    { t: "code", code: `def with_tax(price, rate=0.2):\n    return round(price * (1 + rate), 2)\n\nprint(with_tax(100))\nprint(with_tax(50, 0.1))\nprint(with_tax(rate=0.05, price=20))`, run: true },
+    { t: "mistake", html: `<p>Putting a default before a required parameter:</p><pre class="code">def greet(greeting="Hello", name):\n    ...\n# SyntaxError: non-default argument follows default argument</pre><p>If the first parameter were optional, Python couldn't tell whether <code>greet("Hari")</code> means the greeting or the name. Put the required ones first: <code>def greet(name, greeting="Hello"):</code>.</p>` },
+  ]);
+  end("m08-l3", [
+    { t: "fun", html: `You've used defaults since your very first lesson! <code>print</code> has <code>sep=" "</code> and <code>end="\\n"</code> as defaults, which is why it puts spaces between values and moves to a new line. <code>print("a", "b", sep="-")</code> just overrides one of them.` },
+    { t: "predict", code: `def greet(name, greeting="Hello"):\n    return greeting + ", " + name\n\nprint(greet("Hari"))\nprint(greet("Hari", "Hi"))\nprint(greet(greeting="Hey", name="Sam"))`, answer: "Hello, Hari\nHi, Hari\nHey, Sam", explain: "The first call uses the default greeting. The second gives it by position. The third names both, so order doesn't matter." },
+  ]);
+  walk("m08-l3-e1", `<ol><li><code>def with_tax(price, rate=0.2):</code>: price is required; rate is optional and defaults to 20%.</li><li><code>price * (1 + rate)</code>: adding 20% tax is the same as multiplying by 1.2.</li><li><code>round(..., 2)</code>: money to 2 decimal places.</li><li><code>return</code> the result, so it works with every kind of call: positional, default, or keywords in any order.</li></ol>`);
+  walk("m08-l3-e2", `<ol><li><code>def repeat(word, times=2, sep=" "):</code>: one required parameter, two optional ones with sensible defaults.</li><li><code>[word] * times</code>: a list holding the word <code>times</code> times, e.g. <code>["ha", "ha", "ha"]</code>.</li><li><code>sep.join(...)</code>: glue the list together with the separator between items.</li><li>Return that string. Because of the defaults, <code>repeat("hi")</code> gives "hi hi".</li></ol>`);
+  hint("m08-l3-e2", `The shape: <code>def repeat(word, times=2, sep=" "):</code> then <code>return sep.join([word] * times)</code>`);
+
+  // l4 scope
+  before("m08-l4", [
+    { t: "text", html: `<h3>Every call gets a fresh, private notebook</h3><p>When a function runs, Python gives it a brand-new private space for its variables. Variables created inside (including the parameters) are <b>local</b>: they exist only while the function runs, and they vanish when it returns. Calling the function again gives a fresh, empty notebook.</p><p>That's why you can't reach a function's <code>total</code> from outside: by the time your outside code runs, that notebook has been thrown away. The clean way to get a value out is <code>return</code>; the clean way to get a value in is a parameter.</p><p>Inside a function you can <i>read</i> variables from outside (global ones), but as soon as you <i>assign</i> to a name inside, Python treats it as a new local variable. Keeping data flowing through "parameters in, return out" makes functions predictable and easy to test.</p>` },
+    { t: "mistake", html: `<p>Changing a global variable inside a function:</p><pre class="code">count = 0\ndef inc():\n    count = count + 1\ninc()\n# UnboundLocalError: cannot access local variable 'count'</pre><p>Because <code>count</code> is assigned inside, Python decides it's local, and then the right side tries to read a local that doesn't exist yet. Pass it in and return it: <code>def inc(count): return count + 1</code>, then <code>count = inc(count)</code>.</p>` },
+  ]);
+  end("m08-l4", [
+    { t: "fun", html: `Scope is why huge teams can share one codebase. Google's code has billions of lines, and thousands of developers each write functions with a variable called <code>total</code> or <code>result</code>. Because those are local, they never clash.` },
+    { t: "predict", code: `x = 5\ndef change():\n    x = 99\n    return x\n\nprint(change(), x)`, answer: "99 5", explain: "The x = 99 inside the function creates a new LOCAL x. The function returns 99, but the global x outside is untouched and still 5." },
+  ]);
+  L("m08-l4").simpler += `<p>So the golden rule is simple: <b>inputs go in through the brackets, results come out through return.</b> If you catch yourself wanting to reach inside a function or change something outside it, use a parameter or a return value instead.</p>`;
+  walk("m08-l4-e1", `<ol><li>Inside <code>total_price</code>, <code>total</code> is local: it's built up by the loop and then <code>return total</code> hands the value out.</li><li>Outside, <code>total = total_price([10, 20, 5])</code> catches the returned 35 in a new variable. It happens to have the same name, but it's a different box.</li><li><code>print("Total:", total)</code> now works because the outside <code>total</code> exists.</li></ol>`);
+  hint("m08-l4-e1", `The shape: <code>total = total_price([10, 20, 5])</code> then <code>print("Total:", total)</code>`);
+  walk("m08-l4-e2", `<ol><li><code>def add_point(score):</code>: the current score comes <b>in</b> as a parameter, so no global is needed.</li><li><code>return score + 1</code>: the new score goes <b>out</b>.</li><li><code>score = add_point(score)</code>: call it with the current value and save the answer back, three times: 0 → 1 → 2 → 3.</li></ol><p>"Parameters in, return out" makes the function easy to test: <code>add_point(41)</code> is always 42.</p>`);
+
+  // l5 decomposition
+  before("m08-l5", [
+    { t: "text", html: `<h3>How to break a problem down</h3><p>When a task feels too big to write, don't start typing. Start by describing the answer in plain English using steps you <i>wish</i> already existed. For a password checker: "a password is strong if it's long enough, has a digit, and has a capital letter". Each of those phrases becomes a small function:</p><ol><li>Write the "top" function first, as if the helpers already exist: <code>return long_enough(pw) and has_digit(pw) and has_upper(pw)</code>.</li><li>Then write each helper. Each is tiny, so each is easy: <code>long_enough</code> is one line.</li><li>Test each helper on its own before trusting the whole thing.</li></ol><p>This is exactly how professionals cope with big programs. Nobody writes a 500-line function; they write 50 functions of 10 lines, each with a clear name and a docstring explaining what it returns.</p>` },
+    { t: "mistake", html: `<p>A helper that prints instead of returning:</p><pre class="code">def has_digit(pw):\n    for c in pw:\n        if c.isdigit():\n            print(True)</pre><p>You can't combine it with <code>and</code> because it gives nothing back (it returns <code>None</code>). Helpers should <b>return</b> True or False, ending with <code>return False</code> after the loop for the "not found" case.</p>` },
+  ]);
+  end("m08-l5", [
+    { t: "fun", html: `Posting a photo on Instagram calls a chain of small functions, something like <code>resize_photo()</code>, <code>apply_filter()</code>, <code>save_to_server()</code> and <code>notify_followers()</code>. Each one is written and tested separately, by different people.` },
+    { t: "predict", code: `def double(n):\n    return n * 2\n\ndef add_one(n):\n    return n + 1\n\nprint(add_one(double(3)), double(add_one(3)))`, answer: "7 8", explain: "Inner calls go first. double(3) is 6, then add_one(6) is 7. add_one(3) is 4, then double(4) is 8. Same functions, different order, different answer." },
+  ]);
+  walk("m08-l5-e1", `<ol><li><code>is_vowel(ch)</code>: <code>ch.lower()</code> makes capitals work too, and <code>in "aeiou"</code> is already True or False, so we can return it directly.</li><li><code>count_vowels(text)</code> uses the counting pattern: <code>count = 0</code>, loop over each character, and add 1 when <code>is_vowel(c)</code> is True.</li><li>Return the count at the end, after the loop.</li><li>The triple-quoted lines are docstrings: short notes saying what each function returns.</li></ol>`);
+
+  // l6 lambda
+  before("m08-l6", [
+    { t: "text", html: `<h3>How key= works behind the scenes</h3><p>When you write <code>sorted(words, key=len)</code>, Python does this:</p><ol><li>For every item, it calls the key function and notes the answer: "kiwi" → 4, "fig" → 3, "banana" → 6.</li><li>It sorts the items by those answers instead of by the items themselves: 3, 4, 6.</li><li>It gives back the original items in that order: fig, kiwi, banana.</li></ol><p>A <b>lambda</b> is just a tiny function written in one line, without a name, for exactly these moments. <code>lambda w: w[-1]</code> means the same as:</p><pre class="code">def last_letter(w):\n    return w[-1]</pre><p>Read it as "given w, give back w[-1]". Use lambda for short throwaway functions, and a normal <code>def</code> for anything longer.</p>` },
+    { t: "mistake", html: `<p>Calling the function instead of passing it:</p><pre class="code">sorted(words, key=len())   # TypeError</pre><p><code>key</code> wants the function <b>itself</b>, so that sorted can call it on each item. Write <code>key=len</code> with no brackets, or <code>key=lambda w: len(w)</code>.</p>` },
+  ]);
+  end("m08-l6", [
+    { t: "fun", html: `Every "Sort by" menu you've ever used, like price, rating, distance or newest, is <code>sorted</code> with a different key function. Uber sorts nearby drivers with a key that combines distance and rating.` },
+    { t: "predict", code: `words = ["kiwi", "fig", "banana"]\nprint(sorted(words, key=len))\nprint(sorted(words, key=lambda w: w[-1]))`, answer: "['fig', 'kiwi', 'banana']\n['banana', 'fig', 'kiwi']", explain: "By length: 3, 4, 6. By last letter: banana ends in a, fig in g, kiwi in i, and a < g < i." },
+  ]);
+  walk("m08-l6-e1", `<ol><li><code>sorted(words, ...)</code> returns a <b>new</b> list and leaves the original unchanged.</li><li><code>key=lambda w: w[-1]</code>: for each word, compare its last character instead of the whole word. "cat" → t, "dog" → g, "bee" → e.</li><li>Sorted by those letters: e, g, t, so the result is bee, dog, cat.</li><li><code>return</code> that list.</li></ol>`);
+
+  // l7 recursion
+  before("m08-l7", [
+    { t: "text", html: `<h3>Three questions that write any recursive function</h3><p>Recursion feels like magic until you use this recipe. Ask:</p><ol><li><b>What's the smallest case I can answer straight away?</b> That's the base case. For <code>sum_to(n)</code>: if n is 0, the answer is 0.</li><li><b>How do I make the problem one step smaller?</b> <code>sum_to(n - 1)</code> is the same question with a smaller number.</li><li><b>If someone handed me the smaller answer, how do I finish?</b> Add n to it: <code>n + sum_to(n - 1)</code>.</li></ol><p>Then <i>trust</i> the smaller call to work. Trace <code>sum_to(3)</code>: it waits for <code>3 + sum_to(2)</code>, which waits for <code>2 + sum_to(1)</code>, which waits for <code>1 + sum_to(0)</code>. sum_to(0) returns 0, and the waiting calls finish in reverse: 1, then 3, then 6.</p>` },
+    { t: "mistake", html: `<p>Forgetting the base case:</p><pre class="code">def sum_to(n):\n    return n + sum_to(n - 1)\n# RecursionError: maximum recursion depth exceeded</pre><p>Without a stopping point it calls itself forever (n goes 3, 2, 1, 0, -1, -2...) until Python gives up. Always write the base case <b>first</b>, and check that every call moves closer to it.</p>` },
+  ]);
+  end("m08-l7", [
+    { t: "fun", html: `Folders inside folders on your laptop are recursive: "the size of a folder = the size of its files + the size of each sub-folder". That's how your computer works out how big a folder is. Fractal art in games and films, like snowflakes and mountain ranges, is drawn with recursion too.` },
+    { t: "predict", code: `def countdown(n):\n    if n == 0:\n        print("Go!")\n        return\n    print(n)\n    countdown(n - 1)\n\ncountdown(3)`, answer: "3\n2\n1\nGo!", explain: "Each call prints its number and then calls itself with one less. When n reaches 0, the base case prints Go! and returns." },
+  ]);
+  walk("m08-l7-e1", `<ol><li><code>if n == 0: return 0</code>: the base case. Adding up "nothing" gives 0, and this is where the calls stop.</li><li><code>return n + sum_to(n - 1)</code>: the sum up to n is n plus the sum up to n - 1.</li><li>For 5: 5 + (4 + (3 + (2 + (1 + 0)))) = 15. Each call waits for the smaller one, then adds its own n.</li></ol>`);
+  walk("m08-l7-e2", `<ol><li><code>if len(s) &lt;= 1: return s</code>: an empty string or a single letter is already its own reverse. That's the base case.</li><li><code>reverse(s[1:])</code>: reverse everything except the first letter (a smaller problem).</li><li><code>+ s[0]</code>: then put the first letter at the <b>end</b>.</li><li>For "abc": reverse("bc") + "a" = (reverse("c") + "b") + "a" = "cba".</li></ol>`);
+  walk("m08-l7-e3", `<ol><li><code>if exp == 0: return 1</code>: anything to the power 0 is 1. Base case.</li><li><code>return base * power(base, exp - 1)</code>: base to the power exp is base times base to the power exp - 1.</li><li>For power(2, 3): 2 * power(2, 2) = 2 * (2 * power(2, 1)) = 2 * 2 * 2 * 1 = 8.</li><li>Each call reduces exp by 1, so it always reaches the base case.</li></ol>`);
+})();
+
+(function () {
+  const L = (id) => COURSE.modules.find(m => m.id === "m08").lessons.find(l => l.id === id);
+  const more = {
+    "m08-l1": `<p>Define it once at the top, then call it as often as you like.</p>`,
+    "m08-l3": `<p>Defaults are the "usual" choice, and you only mention a setting when you want something different.</p>`,
+    "m08-l5": `<p>Big problem, small functions: that's the whole secret of writing large programs calmly.</p>`,
+    "m08-l6": `<p>Without a key, Python compares the items themselves; with a key, it compares whatever your function returns.</p>`,
+  };
+  for (const [id, h] of Object.entries(more)) L(id).simpler += h;
+})();

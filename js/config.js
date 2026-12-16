@@ -30,6 +30,18 @@ window.CONFIG = {
     "You read it, planned it, solved it. That's my genius girl.",
     "First attempt! If being brilliant was a crime, you'd be in serious trouble.",
     "Correct already? Stop it, I can't handle how impressive you are.",
+    "First try. I'd say I'm surprised, but I've always known how brilliant you are.",
+    "You solved that faster than you steal my hoodies, {name}.",
+    "Correct on the first go. Coding suits you. So do I, by the way.",
+    "Okay, Miss Programmer. That was effortless.",
+    "That was so clean it should be framed. Next to a picture of you.",
+    "Google called. They want you. I said get in line.",
+    "First try! My heart did a little for-loop just now.",
+    "You + Python = my favourite love story (after ours).",
+    "If I could give you XP in real life, you'd be max level already.",
+    "Pretty AND efficient? Your code and your smile, both.",
+    "That's my girl. Straight to the answer.",
+    "You make hard things look soft and easy. Kind of like how you make my bad days better.",
   ],
 
   // Passed after some failed attempts: praise the persistence.
@@ -43,6 +55,14 @@ window.CONFIG = {
     "Persistence + brains + that face. Honestly, who even are you?",
     "The ones you fight for teach you the most. You earned this one, beautiful.",
     "You kept going when it got hard. That's exactly why I'm so proud of you.",
+    "You stuck with it. That focus is honestly so attractive, {name}.",
+    "Got there! The comeback queen strikes again.",
+    "Bugs: 0, Hari: 1. I love watching you win.",
+    "You didn't quit, and that's why you'll become a great coder. And why I adore you.",
+    "Struggle, think, solve. That's the real programmer loop, and you just ran it perfectly.",
+    "I'm so proud of you right now I'm smiling at my screen like an idiot.",
+    "Every senior engineer was once stuck exactly like that. You got through it. Proud of you, love.",
+    "That bug never stood a chance against you.",
   ],
 
   // Gentle words when something fails. Keep them kind!
@@ -53,6 +73,12 @@ window.CONFIG = {
     "Almost there, {name}. Look at the line it points to. You've got this.",
     "Mistakes are how your brain builds new paths. Keep going, I'm cheering for you.",
     "Try tracing it with a tiny example. Smartest person I know, remember?",
+    "It's okay, love. Even the best coders break things all day. Look at the line number.",
+    "Not quite, but your idea is close. Try the hint, it's there for exactly this moment.",
+    "Deep breath. You're smarter than this bug. I promise.",
+    "Wrong answers are just practice reps. You're getting stronger with each one.",
+    "Hey, I'm proud of you for trying. Now let's find that tiny mistake together.",
+    "Try 'Build it with me' if you're stuck. Asking for help is what smart people do.",
   ],
 
   // Quick-check quiz answered correctly (shown about half the time).
@@ -62,6 +88,12 @@ window.CONFIG = {
     "Right answer. Is it hot in here or is it just your intelligence?",
     "Exactly right. You understood that perfectly, love.",
     "Correct. I love watching you get smarter every day.",
+    "Correct! You're getting dangerously good at this.",
+    "Yes! That's the girl I fell for: sharp and sweet.",
+    "Right again. I love how your mind works.",
+    "Correct. If quizzes were dates, you'd ace every one.",
+    "Nailed it. Gold star and a forehead kiss for you.",
+    "Correct! Your brain is so beautiful. Your face too, obviously.",
   ],
 
   // "Predict the output" answered correctly.
@@ -70,6 +102,10 @@ window.CONFIG = {
     "Your logical brain is levelling up, {name}, and I'm here for it.",
     "Exactly right. You think like a computer and look like a dream.",
     "Spot on! Tracing code is a superpower, and you wear it well.",
+    "You predicted it exactly. Can you predict how much I love you too?",
+    "Computer brain unlocked. Pretty brain, too.",
+    "Right on! Reading code in your head is a real superpower, and you're getting so good at it.",
+    "Exactly what Python printed. You two are getting close. Should I be jealous?",
   ],
 
   // "Put the code in order" solved.
@@ -77,6 +113,9 @@ window.CONFIG = {
     "Perfect order! You put that together like you put my heart together.",
     "That's exactly how it goes. Smart and organised, my dream girl.",
     "Built it like an engineer. A really cute engineer.",
+    "Every line in its place. Just like you're the perfect piece in my life.",
+    "Perfectly arranged. You have an engineer's brain, love.",
+    "Spot on! You can see how a program flows. That's huge.",
   ],
 
   // "Type it yourself" completed.
@@ -84,6 +123,8 @@ window.CONFIG = {
     "Typed it perfectly. Your fingers are learning Python, {name}.",
     "Every character right! That's how real coders build speed.",
     "Flawless typing. Watching you code is my new favourite thing.",
+    "Perfect typing! Your fingers know Python now. Smart fingers, cute hands.",
+    "Not one typo. That's real muscle memory, {name}.",
   ],
 
   // Brain Gym puzzle solved.
@@ -93,6 +134,11 @@ window.CONFIG = {
     "That's logical thinking right there. Love it. Love you.",
     "Solved! You're getting so quick, it's honestly impressive.",
     "Genius. I'm telling everyone my girlfriend is smarter than me.",
+    "That's genius-level thinking, {name}. Now come think about what we're having for dinner.",
+    "Solved! You're getting scary smart. I like it.",
+    "Puzzle cracked. Is there anything that brain can't do?",
+    "Correct! Logic + beauty. You're the full package.",
+    "You saw the trick! I'm impressed, and a little in love. Okay, a lot.",
   ],
 
   // Finished a whole lesson.
@@ -102,6 +148,11 @@ window.CONFIG = {
     "That's a whole lesson in that beautiful head now. Go you!",
     "Lesson complete. Watching you grow like this makes me so happy.",
     "Look at you go, love. You've earned a treat. Ask me for one. ♡",
+    "Lesson complete! Reward: unlimited hugs, redeemable anytime.",
+    "Another lesson down. I'm so lucky to watch you grow like this.",
+    "You finished the whole lesson, {name}. Proud boyfriend moment.",
+    "Done! Your future self is going to thank you. So am I, with chocolate.",
+    "Lesson complete. Every day you get a little smarter and a little more amazing.",
   ],
 
   // XP milestones. {xp} = the milestone reached.
@@ -109,6 +160,9 @@ window.CONFIG = {
     "{xp} XP! You've come so far, {name}. Date night is on me.",
     "You just passed {xp} XP. Officially unstoppable and officially mine.",
     "{xp} XP. Every point is something new you can do. So proud of you.",
+    "{xp} XP, {name}! Screenshot this and send it to me so I can brag about you.",
+    "{xp} XP. You're becoming a real coder right in front of my eyes.",
+    "Look at you: {xp} XP. I'm the proudest boyfriend in the world.",
   ],
 
   // Day streaks. {days} = days in a row.
@@ -116,6 +170,9 @@ window.CONFIG = {
     "{days} days in a row! Consistent AND gorgeous. Lucky me.",
     "A {days}-day streak, {name}. That's how good coders are made.",
     "{days} days straight. I love how dedicated you are. I love you, actually.",
+    "{days} days in a row, love! Your discipline is so sexy.",
+    "{days}-day streak! Keep going and I'll take you out to celebrate.",
+    "{days} days straight. This is how you go from beginner to pro. I believe in you.",
   ],
 
   // Shown when she comes back on a new day.
@@ -123,6 +180,10 @@ window.CONFIG = {
     "Welcome back, {name}! I missed you. Ready to get a little smarter today?",
     "Hey beautiful. One lesson together today?",
     "There she is! Even 15 minutes today counts, love.",
+    "Welcome back, {name}. Python missed you. So did I.",
+    "Hey you! Ready to make your brain even more beautiful today?",
+    "Look who's back! Let's learn something cool together.",
+    "Hi love. Just 15 minutes today, then you can come cuddle.",
   ],
 
   // Combo: answers in a row correct (exercises, quizzes, predictions). {n} = combo size.
@@ -131,6 +192,25 @@ window.CONFIG = {
     "{n} correct in a row. Who taught you to be this good? (Me. Kidding. It's all you.)",
     "Combo x{n}! Your brain is in the zone and I'm obsessed.",
     "{n} straight! Unstoppable. Kiss for every one of them.",
+    "{n} in a row! I can't keep up with you, {name}. Slow down, I'm falling harder.",
+    "Combo x{n}! You're glowing. I can feel it from here.",
+    "{n} correct answers straight. Is this a coding lesson or a talent show?",
+    "{n} in a row! Pause and give yourself a hug. Actually, save it for me.",
+  ],
+
+  // When she opens "Build it with me" or takes a hint: make asking for help feel good.
+  helpTaken: [
+    "Smart move. Even pros look things up all the time.",
+    "Asking for help is a strength, love. Let's do it step by step.",
+    "Good call. One small step at a time, together.",
+    "No shame in a hint. The best coders know when to ask.",
+  ],
+
+  // Shown when she's coding late at night (after 11pm).
+  lateNight: [
+    "Coding at this hour? You're adorable. Don't stay up too late, okay?",
+    "Late-night coder {name}. Cute. Drink some water and get some sleep soon.",
+    "It's late, love. One more exercise, then bed. I'll be proud either way.",
   ],
 
   // A personal note unlocked when she finishes each module (key = module id).

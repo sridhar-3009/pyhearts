@@ -133,3 +133,9 @@ window.GYM = [
     options: ["Always turn left", "Pick random directions", "Explore all squares 1 step away, then all squares 2 steps away, and so on (using a queue)", "Go as deep as possible down one path first"], answer: 2,
     explain: "Exploring in rings of distance (breadth-first search) reaches every square in the fewest possible steps, so the first time you reach the exit is the shortest way. A queue keeps the order: squares discovered first are explored first. Going deep first finds <i>a</i> way out, but not necessarily the shortest." },
 ];
+
+// ── ENRICHMENT (depth pass: added explanations; exercises unchanged) ──
+(function () {
+  const G = {"g15": "Look at the gaps between letters. A to C skips B, C to E skips D, E to G skips F. So the rule is \"jump two letters forward\". Two letters after G is I (skipping H). In code, that's like range(0, 26, 2) over the alphabet.", "g22": "Step 1: a * 3 repeats the string three times, so b is \"pypypy\". Step 2: len(b) counts characters: 3 copies of 2 letters = 6. Step 3: print with a comma puts a space between the values, giving pypypy 6.", "g29": "Work from the inside out, like brackets in maths. The inner call double(3) returns 3 * 2 = 6. That 6 becomes the input to the outer call: double(6) returns 12. print shows 12.", "g36": "Evaluate each part separately. x > 3 is True and x < 10 is True, so True and True is True. x == 5 is True, and not True is False. print shows both values separated by a space: True False."};
+  for (const g of window.GYM) if (G[g.id]) g.explain = G[g.id];
+})();

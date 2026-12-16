@@ -474,8 +474,8 @@ for ins, want in [(["coffee", "2.5", "3"], "3 x coffee = £7.50"), (["cake", "3"
           prompt: `<p>Print this table using f-string padding. The names are left-aligned in 10 characters, the scores right-aligned in 5:</p><pre class="expected">Name      Score\nAnanya       95\nSam           8</pre>`,
           starter: `name1 = "Ananya"\nscore1 = 95\nname2 = "Sam"\nscore2 = 8\n`,
           hints: [
-            "Left-align in 10: <code>{name1:<10}</code>. Right-align in 5: <code>{score1:>5}</code>.",
-            "For the header you can pad text too: <code>{'Name':<10}{'Score':>5}</code>.",
+            "Left-align in 10: <code>{name1:&lt;10}</code>. Right-align in 5: <code>{score1:&gt;5}</code>.",
+            "For the header you can pad text too: <code>{'Name':&lt;10}{'Score':&gt;5}</code>.",
             "Three print lines: header, then one per person.",
           ],
           solution: `name1 = "Ananya"\nscore1 = 95\nname2 = "Sam"\nscore2 = 8\nprint(f"{'Name':<10}{'Score':>5}")\nprint(f"{name1:<10}{score1:>5}")\nprint(f"{name2:<10}{score2:>5}")`,
@@ -496,3 +496,84 @@ assert got == want, "Expected:\\n" + "\\n".join(want) + "\\n\\nGot:\\n" + "\\n".
     },
   ],
 });
+
+// ── Enrichment: extra explanation, real-life examples, common mistakes, walkthroughs ──
+(function () {
+  const m = COURSE.modules.find(x => x.id === "m03");
+  const L = (id) => m.lessons.find(l => l.id === id);
+  const E = (id) => m.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  const add = (id, blocks) => { const b = L(id).body; let i = b.length; for (let j = b.length - 1; j >= 0; j--) if (b[j].t === "quiz") { i = j; break; } b.splice(i, 0, ...blocks); };
+  const simpler = (id, html) => { L(id).simpler += html; };
+  const walk = (id, html, ...hints) => { const e = E(id); e.explain += html; e.hints.push(...hints); };
+
+  // ── Lesson 1: string basics ──
+  add("m03-l1", [
+    { t: "text", html: `<h3>A string is a row of characters</h3><p>Python stores text as a sequence of characters in a row: letters, digits, spaces, punctuation, even emojis. The string <code>"Hi Hari!"</code> has 8 characters, because the space and the ! count too.</p><p>Three tools you'll use constantly:</p><ul><li><code>+</code> <b>joins</b> strings end to end. It never adds a space by itself: <code>"Ice" + "cream"</code> is <code>"Icecream"</code>. Add the space yourself: <code>"Ice" + " " + "cream"</code>.</li><li><code>*</code> <b>repeats</b> a string: <code>"ha" * 3</code> is <code>"hahaha"</code>.</li><li><code>len()</code> <b>counts</b> the characters: <code>len("Hi Hari!")</code> is 8.</li></ul><p>Let's walk through <code>greeting = "Hi" + " " + "Hari"</code>: Python joins "Hi" and " " into "Hi ", then joins that with "Hari" into "Hi Hari", and stores it. <code>len(greeting)</code> would then be 7.</p>` },
+    { t: "code", code: `a = "Ice"\nb = "cream"\nprint(a + b)\nprint(a + " " + b)\nprint(len(a + " " + b))\nprint("ha" * 3)`, run: true },
+    { t: "fun", html: `The old 280-character limit on X (Twitter) is basically <code>len(tweet) &lt;= 280</code>. Every "password must be at least 8 characters" message is <code>len(password) &gt;= 8</code>. And the "typing..." dots in WhatsApp? Just a string, shown and hidden.` },
+    { t: "mistake", html: `<p>Joining text and a number with <code>+</code>:</p><pre class="code">age = 21\nprint("Age: " + age)</pre><p>This crashes with <code>TypeError: can only concatenate str (not "int") to str</code>. <code>+</code> can't glue text to a number. <b>Fix:</b> convert it, <code>"Age: " + str(age)</code>, or simply use a comma: <code>print("Age:", age)</code>.</p>` },
+  ]);
+  simpler("m03-l1", `<p>Think of a string as a bead necklace: each bead is one character, <code>+</code> ties two necklaces together, <code>*</code> makes copies, and <code>len()</code> counts the beads. Spaces are beads too!</p>`);
+  walk("m03-l1-e1", `<p><b>Line by line:</b> <code>first + " " + last</code> joins three strings: "Grace", a single space, and "Hopper", giving "Grace Hopper". Print shows it. <code>len(full)</code> counts 5 + 1 + 6 = 12 characters, including the space.</p>`,
+    `It looks like: <code>full = first + " " + last</code>, then <code>print(full)</code> and <code>print(len(full))</code>`);
+  walk("m03-l1-e2", `<p><b>Line by line:</b> the title is stored from <code>input()</code> and printed. Then <code>len(title)</code> counts its characters (8 for "My Diary"), and <code>"=" * 8</code> repeats the = sign that many times, so the underline always matches, whatever title is typed.</p>`,
+    `It looks like: <code>title = input("Title: ")</code>, <code>print(title)</code>, <code>print("=" * len(title))</code>`);
+
+  // ── Lesson 2: indexing ──
+  add("m03-l2", [
+    { t: "text", html: `<h3>Why does counting start at 0?</h3><p>An index means "how many steps from the start". The first character is 0 steps from the start, so it's index 0. The second is 1 step away, index 1, and so on. For <code>name = "Hari"</code>:</p><ul><li><code>name[0]</code> is "H", <code>name[1]</code> is "a", <code>name[2]</code> is "r", <code>name[3]</code> is "i".</li><li>There are 4 characters, so the last index is 4 - 1 = 3. The rule is always <b>last index = len - 1</b>.</li></ul><p><b>Negative indexes</b> count from the end: <code>name[-1]</code> is the last character "i", <code>name[-2]</code> is "r". They're handy because you don't need to know how long the string is.</p><p>Square brackets after a string mean "give me the character at this position". It's one of the most used things in all of programming, and you'll use the same idea with lists soon.</p>` },
+    { t: "code", code: `name = "Hari"\nprint(name[0])\nprint(name[3])\nprint(name[-1])\nprint(len(name))`, run: true },
+    { t: "fun", html: `When a contact has no photo, your phone shows a circle with their first letter: that's <code>name[0]</code>. Banking apps show your card as "ending in 4821", which is grabbing the last characters with negative indexes.` },
+    { t: "mistake", html: `<p>Using the length as an index:</p><pre class="code">word = "cat"\nprint(word[len(word)])</pre><p>This gives <code>IndexError: string index out of range</code>. "cat" has length 3, but its indexes are 0, 1 and 2, so there's no index 3. <b>Fix:</b> <code>word[len(word) - 1]</code>, or the easy way, <code>word[-1]</code>.</p>` },
+  ]);
+  simpler("m03-l2", `<p>Imagine a row of 4 numbered seats in a cinema, but the numbering starts at 0: seats 0, 1, 2, 3. The last seat is number 3, one less than the number of seats. And seat -1 is just a shortcut for "the last seat".</p>`);
+  walk("m03-l2-e1", `<p><b>Line by line:</b> <code>first[0]</code> is "M" and <code>last[0]</code> is "C". The <code>+</code> joins them with dots in between: "M" + "." + "C" + ".", giving "M.C.". Because it uses index 0, it works for any names.</p>`,
+    `It looks like: <code>print(first[0] + "." + last[0] + ".")</code>`);
+  walk("m03-l2-e2", `<p><b>Line by line:</b> the word is stored from <code>input()</code>. <code>word[0]</code> is always the first letter. <code>word[-1]</code> is always the last letter, however long the word is. The comma in print puts a space between them.</p>`,
+    `It looks like: <code>print(word[0], word[-1])</code>`);
+  walk("m03-l2-e3", ``, `It looks like: <code>print(word[len(word) // 2])</code>`);
+
+  // ── Lesson 3: slicing ──
+  add("m03-l3", [
+    { t: "text", html: `<h3>Reading a slice, slowly</h3><p><code>text[start:stop]</code> gives the characters from <b>start</b> up to, but <b>not including</b>, <b>stop</b>. Let's do <code>"Python"[1:4]</code> by counting:</p><ol><li>Indexes: P=0, y=1, t=2, h=3, o=4, n=5.</li><li>Start at 1 (y), keep going while the index is less than 4: y, t, h.</li><li>Result: <code>"yth"</code>.</li></ol><p>Why leave out the stop? Because then <b>stop - start = how many characters you get</b>: 4 - 1 = 3. It also means <code>text[:3]</code> and <code>text[3:]</code> fit together perfectly with nothing missing or doubled.</p><p>Leave a number out and Python fills it in: no start means "from the beginning", no stop means "to the end". The optional third number is the <b>step</b>: <code>[::2]</code> takes every second character, and <code>[::-1]</code> walks backwards, which reverses the string.</p>` },
+    { t: "code", code: `word = "Butterfly"\nprint(word[0:6])\nprint(word[6:])\nprint(word[:3])\nprint(word[::-1])`, run: true },
+    { t: "predict", code: `s = "sunshine"\nprint(s[:3], s[3:])`, answer: "sun shine", explain: "s[:3] goes from the start up to (not including) index 3: s, u, n. s[3:] starts at index 3 and goes to the end: shine. Together they make the whole word." },
+    { t: "fun", html: `Banking apps hide your card number as <b>**** 4821</b> by slicing off the last four digits with <code>card[-4:]</code>. Photo apps check if a file is a picture with <code>filename[-4:] == ".jpg"</code>. Slicing is everyday programming.` },
+    { t: "mistake", html: `<p>Expecting the stop index to be included:</p><pre class="code">print("Python"[0:2])</pre><p>This prints <b>Py</b>, not "Pyt". The stop is always left out. <b>Fix:</b> use stop = the last index you want + 1. For "Pyt" (indexes 0 to 2), write <code>"Python"[0:3]</code>.</p>` },
+  ]);
+  walk("m03-l3-e1", `<p><b>Line by line:</b> <code>email[:6]</code> starts at the beginning and stops before index 6, giving the 6 characters "ananya". <code>email[-11:]</code> starts 11 characters from the end and goes to the end, giving "example.com".</p>`,
+    `It looks like: <code>print(email[:6])</code> and <code>print(email[-11:])</code>`);
+  walk("m03-l3-e2", `<p><b>Line by line:</b> <code>word[::-1]</code> walks through the word backwards (step -1) and builds the reversed copy. Then <code>word == word[::-1]</code> compares the word with its reverse: True for "level", False for "hello".</p>`,
+    `It looks like: <code>print(word[::-1])</code> then <code>print(word == word[::-1])</code>`);
+  walk("m03-l3-e3", `<p><b>Line by line:</b> <code>msg[::2]</code> leaves out start and stop, so it covers the whole string, and the step 2 takes index 0, 2, 4, 6... The junk letters sit at the odd positions, so they're skipped, and the hidden message appears.</p>`,
+    `It looks like: <code>print(msg[::step])</code>`);
+
+  // ── Lesson 4: methods ──
+  add("m03-l4", [
+    { t: "text", html: `<h3>How methods work</h3><p>A method is an action that belongs to a value. You write the value, a dot, the method name and brackets: <code>text.upper()</code>. Read it as "text, please make an uppercase version of yourself".</p><p>One important rule: strings can never change. A method doesn't edit the string, it <b>gives you back a new one</b>. So if you want to keep the result, store it: <code>name = name.strip()</code>.</p><p>You can also <b>chain</b> methods, and Python runs them left to right. For <code>"  Hello ".strip().lower()</code>:</p><ol><li><code>.strip()</code> removes the spaces at both ends: "Hello".</li><li><code>.lower()</code> runs on that result: "hello".</li></ol><p><code>.split()</code> is special because it gives back a <b>list</b> of words, not a string, which is why <code>len(sentence.split())</code> counts words.</p>` },
+    { t: "code", code: `msg = "  I Love Python  "\nprint(msg.strip())\nprint(msg.lower())\nprint(msg.replace("Python", "Hari"))\nprint(msg.split())`, run: true },
+    { t: "fun", html: `When you log in to most websites, they quietly do <code>email.strip().lower()</code> so that " Hari@Gmail.com" and "hari@gmail.com" count as the same account. Search bars use the same trick so "PIZZA" and "pizza" find the same results.` },
+    { t: "mistake", html: `<p>Calling a method but not keeping the result:</p><pre class="code">name = "hari"\nname.upper()\nprint(name)</pre><p>This still prints <b>hari</b>. <code>.upper()</code> made a new string "HARI" and nobody stored it. <b>Fix:</b> <code>name = name.upper()</code>. (And don't forget the brackets: <code>name.upper</code> without <code>()</code> doesn't run the method at all.)</p>` },
+  ]);
+  simpler("m03-l4", `<p>A method is like asking a friend to do something: <code>word.upper()</code> means "word, shout yourself!". Your friend gives you a shouted copy, but the original stays the same unless you replace it.</p>`);
+  walk("m03-l4-e1", `<p><b>Line by line:</b> the messy text is stored in <code>name</code>. <code>.strip()</code> removes the spaces at the ends, then <code>.lower()</code> runs on that result and makes every letter small. Print shows the clean version.</p>`,
+    `It looks like: <code>print(name.strip().lower())</code>`);
+  walk("m03-l4-e2", `<p>Line by line, <code>sentence.split()</code> splits on spaces into a list, <code>len()</code> counts the list, and print adds the word "words" after the number.</p>`,
+    `It looks like: <code>print(len(sentence.split()), "words")</code>`);
+  walk("m03-l4-e3", `<p><b>Line by line:</b> <code>email.find("@")</code> gives the position of the @, for example 6. <code>email[:at]</code> is everything before it. <code>email[at + 1:]</code> starts one place after the @, so the @ itself isn't printed.</p>`,
+    `It looks like: <code>at = email.find("@")</code>, then <code>print(email[:at])</code> and <code>print(email[at + 1:])</code>`);
+
+  // ── Lesson 5: f-strings ──
+  add("m03-l5", [
+    { t: "text", html: `<h3>Why f-strings are the best way to build text</h3><p>Compare these two ways of saying the same thing:</p><pre class="code">print("Hi " + name + ", you are " + str(age) + "!")\nprint(f"Hi {name}, you are {age}!")</pre><p>The f-string is shorter, easier to read, and converts numbers for you. Put an <code>f</code> just before the opening quote, then anything inside <code>{ }</code> is worked out by Python and dropped into the text.</p><p><b>Format codes</b> go after a colon inside the braces:</p><ul><li><code>{price:.2f}</code>: <code>.2</code> means two decimals, <code>f</code> means "show as a decimal number". 3.5 becomes 3.50.</li><li><code>{name:&lt;10}</code>: left-align in a space 10 characters wide. <code>&gt;</code> right-aligns, <code>^</code> centres.</li></ul><p>You can put calculations inside too: <code>{price * 2:.2f}</code> multiplies first, then formats.</p>` },
+    { t: "code", code: `item = "latte"\nprice = 3.5\nprint(f"One {item} costs £{price:.2f}")\nprint(f"Two cost £{price * 2:.2f}")`, run: true },
+    { t: "fun", html: `Every notification like <b>"Hi Hari, your order #1234 is on its way!"</b> is a template with blanks filled in, which is exactly what an f-string is. The app has one template and fills in the name and order number for millions of different people.` },
+    { t: "mistake", html: `<p>Forgetting the <code>f</code>:</p><pre class="code">name = "Hari"\nprint("Hi {name}!")</pre><p>This prints <b>Hi {name}!</b>, braces and all, because without the f the braces are just ordinary characters. <b>Fix:</b> <code>print(f"Hi {name}!")</code>.</p>` },
+  ]);
+  simpler("m03-l5", `<p>An f-string is a fill-in-the-blanks card. The <code>f</code> says "this card has blanks", and each <code>{ }</code> is a blank that Python fills with the value inside it.</p>`);
+  walk("m03-l5-e1", `<p><b>Line by line:</b> the <code>f</code> before the quote switches on the blanks. <code>{name}</code> becomes Lena, <code>{age}</code> becomes 23, and <code>{age + 1}</code> is calculated first, then shown as 24. The apostrophes are fine because the string uses double quotes.</p>`,
+    `It looks like: <code>print(f"Hi, I'm {name} and ... {age + 1}!")</code>`);
+  walk("m03-l5-e2", `<p><b>Line by line:</b> the item stays as text, the price is converted with <code>float</code> and the quantity with <code>int</code>. In the f-string, <code>{price * qty:.2f}</code> multiplies first and then shows the answer with exactly two decimals: 2.5 × 3 becomes 7.50.</p>`,
+    `It looks like: <code>print(f"{qty} x {item} = £{price * qty:.2f}")</code>`);
+  walk("m03-l5-e3", ``, `It looks like three lines of the shape <code>print(f"{left:&lt;10}{right:&gt;5}")</code>`);
+})();

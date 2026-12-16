@@ -654,3 +654,83 @@ assert time.time() - t0 < 1.5, "Correct but slow. Update the window sum instead 
     },
   ],
 });
+
+// ── Enrichment: deeper explanations, real-life notes, common mistakes, line-by-line walkthroughs ──
+(function () {
+  const m = COURSE.modules.find(x => x.id === "m09");
+  const L = (id) => m.lessons.find(l => l.id === id);
+  const E = (id) => m.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  function enrich(id, { early = [], late = [], simpler = "" }) {
+    const l = L(id);
+    l.body.splice(1, 0, ...early);
+    let qi = -1; l.body.forEach((b, i) => { if (b.t === "quiz") qi = i; });
+    l.body.splice(qi < 0 ? l.body.length : qi, 0, ...late);
+    l.simpler += simpler;
+  }
+  function walk(id, html, hint) { const e = E(id); e.explain += html; if (hint) e.hints.push(hint); }
+
+  enrich("m09-l1", {
+    early: [{ t: "text", html: `<h3>Why a method helps</h3><p>When a problem feels big, our brain tries to hold the whole thing at once, and that's when we freeze. A method breaks the job into small questions you can answer one at a time: <i>What goes in? What comes out? What would I do by hand?</i></p><p>Here's the secret most beginners never hear: experienced programmers don't magically "see" the code. They solve a tiny example with pen and paper first, then notice the steps their hand took. Those steps become the code. So if you can solve it by hand, you can code it. You just translate one step at a time.</p><p>Try it with "find the smallest number in [7, 3, 9, 2]". By hand you'd look at 7 and remember it, see 3 (smaller, so remember 3 instead), see 9 (not smaller), see 2 (smaller, remember 2). That "remember the best so far" is the whole algorithm.</p>` }],
+    late: [
+      { t: "fun", html: `Google engineers write a short design doc before coding anything big: the problem, examples, the plan, the edge cases. That's exactly this method, just with a fancier name. Interviewers at big companies also say they care more about your plan than your final code.` },
+      { t: "mistake", html: `<p>Jumping straight into code and forgetting the edge cases. For example:</p><pre>def smallest(nums):\n    low = 0\n    for n in nums:\n        if n &lt; low:\n            low = n\n    return low</pre><p>Starting <code>low</code> at 0 looks fine, until every number is positive: <code>smallest([5, 8])</code> returns 0, which isn't even in the list! Fix: start with the first real item, <code>low = nums[0]</code>. Writing down an example like [5, 8] <i>before</i> coding would have caught it.</p>` },
+    ],
+    simpler: `<p>Think of it like cooking a new recipe: first read it, then picture a tiny portion, then follow the steps one by one, then taste it. Coding is the same: understand, tiny example, steps, test.</p>`,
+  });
+  walk("m09-l1-e1", `<p><b>Line by line:</b></p><ul><li><code>low = nums[0]</code>: start with a real item as "smallest so far".</li><li><code>for n in nums:</code> visit every number once.</li><li><code>if n &lt; low:</code> found something smaller? Then <code>low = n</code> remembers it.</li><li><code>return low</code> after the loop, when every number has been compared.</li></ul>`);
+  walk("m09-l1-e2", `<p><b>Line by line:</b></p><ul><li><code>set(nums)</code> removes duplicates, so [5, 5, 3] becomes {5, 3}. Without this, the "second largest" of [5, 5] would wrongly be 5.</li><li>If fewer than 2 different values exist, there is no second largest, so return <code>None</code>.</li><li><code>sorted(unique)[-2]</code>: sort small to big, then take the second from the end.</li></ul>`);
+
+  enrich("m09-l2", {
+    early: [{ t: "text", html: `<h3>Why trace by hand?</h3><p>Reading code is not the same as understanding it. Your eyes skim; the computer doesn't. Tracing forces you to slow down to the computer's speed: one line, one change, written down.</p><p>The trick is a little table. Each column is a variable, and each row is a moment in time. Every time a line changes a variable, you write its new value in a new row. When there's a condition, you write down whether it's True or False and follow only that path.</p><p>Let's trace <code>x = 2</code>, <code>y = 10</code>, and a loop that adds 2 to x and takes 1 from y while y &gt; x. Before the first round: is 10 &gt; 2? True, so x becomes 4 and y becomes 9. Is 9 &gt; 4? True: x is 6, y is 8. Is 8 &gt; 6? True: x is 8, y is 7. Is 7 &gt; 8? False, so we stop. Final answer: x = 8, y = 7. Notice we checked the condition <i>before</i> each round. That's exactly what a while loop does.</p>` }],
+    late: [
+      { t: "fun", html: `Professional debuggers in tools like VS Code and PyCharm are just automatic tracing tables: they pause your program and show every variable's value line by line. Learning to trace on paper means you'll understand those tools instantly.` },
+      { t: "mistake", html: `<p>Tracing what you <i>expect</i> instead of what the code says. With <code>for i in range(len(nums) - 1)</code> on a list of 5 items, people often write i = 0..4, but <code>range(4)</code> gives 0, 1, 2, 3. Always compute the range exactly, and write each value in the table. Off-by-one bugs hide right there.</p>` },
+    ],
+    simpler: `<p>Pretend you're the computer and you have a tiny notebook. Every time a variable changes, cross out the old number and write the new one. That's all tracing is.</p>`,
+  });
+  walk("m09-l2-e1", `<p><b>The trace:</b> start x = 2, y = 10. Round 1: 10 &gt; 2, so x = 4, y = 9. Round 2: 9 &gt; 4, so x = 6, y = 8. Round 3: 8 &gt; 6, so x = 8, y = 7. Check again: 7 &gt; 8 is False, so the loop ends. That's why the answer is <code>final_x = 8</code> and <code>final_y = 7</code>.</p>`);
+  walk("m09-l2-e2", `<p><b>Line by line:</b> <code>range(len(nums) - 1)</code> stops one early so that <code>nums[i + 1]</code> always exists. Each time the next number is bigger than the current one, that's a "rise", so <code>count += 1</code>. For [1, 3, 2, 5, 6] the rises are 1→3, 2→5, 5→6: three.</p>`);
+
+  enrich("m09-l3", {
+    early: [{ t: "text", html: `<h3>Two ways to look for something</h3><p><b>Linear search</b> is what you do with a messy drawer: check item 1, item 2, item 3... until you find it. It works on anything, but in the worst case you look at every item.</p><p><b>Binary search</b> only works when things are <i>sorted</i>, but it's dramatically faster. You look at the middle. If the target is bigger, you throw away the whole left half; if smaller, the whole right half. Each look cuts the problem in half.</p><p>How much faster? For 1,000 sorted items, linear search may need 1,000 looks, while binary search needs at most about 10, because 1000 → 500 → 250 → 125 → 63 → 32 → 16 → 8 → 4 → 2 → 1. For a million items it's about 20 looks instead of a million. That's the power of halving.</p><p>The careful part is the boundaries: <code>low</code> and <code>high</code> mark the part of the list that could still contain the target. After checking <code>mid</code>, you move <code>low</code> to <code>mid + 1</code> or <code>high</code> to <code>mid - 1</code>, because mid itself has been checked.</p>` }],
+    late: [
+      { t: "fun", html: `Git, the tool every software team uses, has a command called <code>git bisect</code> that uses binary search to find which of hundreds of changes introduced a bug. Databases use the same halving idea (in B-trees) to find one row among billions in milliseconds.` },
+      { t: "mistake", html: `<p>Writing <code>low = mid</code> instead of <code>low = mid + 1</code>. When low and high are next to each other, mid keeps landing on low, so nothing changes and the loop runs forever. Always move past mid, since you've already checked it.</p>` },
+    ],
+  });
+  walk("m09-l3-e1", `<p><b>Line by line:</b> start with an empty list <code>positions</code>. Loop over every index <code>i</code> (not the item), because we need the <i>position</i>. When <code>items[i] == target</code>, save that position with <code>append</code>. If the target never appears, the empty list is returned, which is exactly right.</p>`);
+  walk("m09-l3-e2", `<p><b>Line by line:</b> <code>low</code> and <code>high</code> start at the two ends. <code>while low &lt;= high</code> means "there's still something to search". <code>mid = (low + high) // 2</code> picks the middle. If it's the target, return its position. If it's too small, everything to its left is also too small, so <code>low = mid + 1</code>. Otherwise <code>high = mid - 1</code>. If the loop ends, the target isn't there: return -1.</p>`);
+
+  enrich("m09-l4", {
+    early: [{ t: "text", html: `<h3>Two ways to sort a hand of cards</h3><p><b>Selection sort</b>: find the smallest card, put it first. Find the smallest of the rest, put it second. Repeat. Each round "selects" one card and locks it into place.</p><p><b>Bubble sort</b>: walk along the row comparing neighbours, and swap any pair that's in the wrong order. After one full walk, the biggest card has "bubbled" to the end. Repeat until a walk needs no swaps.</p><p>Both are slow for huge lists (they compare roughly every pair, about n×n steps), and in real code you'll use <code>sorted()</code>. But writing them teaches the most important skill in algorithms: nested loops, swapping values, and keeping track of which part is finished. In Python, a swap is one beautiful line: <code>a, b = b, a</code>.</p>` }],
+    late: [
+      { t: "fun", html: `Python's built-in <code>sorted()</code> uses an algorithm called Timsort, invented by Tim Peters in 2002 for Python. It was so good that Java and Android adopted it too. It's very fast on data that's already partly sorted, which real data often is.` },
+      { t: "mistake", html: `<p>Swapping in two lines without a temporary variable:</p><pre>nums[i] = nums[j]\nnums[j] = nums[i]</pre><p>After the first line, the old <code>nums[i]</code> is gone, so both become the same value. Use Python's swap instead: <code>nums[i], nums[j] = nums[j], nums[i]</code>.</p>` },
+    ],
+  });
+  walk("m09-l4-e1", `<p><b>Line by line:</b> <code>nums = list(nums)</code> makes a copy so we don't change the caller's list. For each position <code>i</code>, assume it holds the smallest, then the inner loop scans everything after it and remembers the position of anything smaller. Finally one swap moves that smallest item into position <code>i</code>.</p>`);
+  walk("m09-l4-e2", `<p><b>Line by line:</b> the outer loop is one "walk" along the list. The inner loop compares neighbours and stops <code>p</code> places early, because the last <code>p</code> items are already in place. Every swap adds 1 to <code>swaps</code>. If a whole walk made no swaps, the list is sorted, so <code>break</code> early.</p>`);
+
+  enrich("m09-l5", {
+    early: [{ t: "text", html: `<h3>What Big-O really measures</h3><p>Big-O isn't about seconds; computers differ. It's about <b>how the work grows</b> when the input grows. Ask: "If my list became 10 times longer, how much more work would this do?"</p><ul><li><b>O(1)</b>: the same work no matter what, like grabbing <code>nums[-1]</code>.</li><li><b>O(log n)</b>: the input is halved each step, like binary search. 10× more data adds only a few steps.</li><li><b>O(n)</b>: one pass over the data. 10× more data, 10× more work. Two separate passes are still O(n), because we drop constant factors.</li><li><b>O(n²)</b>: a loop inside a loop over the same data. 10× more data, 100× more work. This is the one that makes programs freeze on big inputs.</li></ul><p>The quick rule: count how many times the busiest line runs. One loop over n items: n. A loop inside a loop: n × n. Halving: log n.</p>` }],
+    late: [
+      { t: "fun", html: `When Instagram checks whether a username is taken, it can't loop through a billion usernames (O(n)). It uses hash-based lookups, the same idea as Python's <code>set</code> and <code>dict</code>, which are O(1) on average. That's why sign-up feels instant.` },
+      { t: "mistake", html: `<p>Using <code>in</code> on a list inside a loop and thinking it's fast:</p><pre>for x in a:\n    if x in b:   # b is a list\n        ...</pre><p><code>x in b</code> secretly loops over all of <code>b</code>, so this is O(n²). Convert first: <code>b_set = set(b)</code>, then <code>x in b_set</code> is O(1), making the whole thing O(n).</p>` },
+    ],
+    simpler: `<p>Imagine looking for a friend at a party. Shouting their name once is O(1). Checking every person is O(n). Asking every person about every other person is O(n²): that's why it gets so slow so fast.</p>`,
+  });
+  walk("m09-l5-e1", `<p><b>Line by line:</b> <code>set(a)</code> and <code>set(b)</code> each take one pass (O(n)). The <code>&amp;</code> operator keeps only the items found in both, using fast set lookups. <code>sorted(...)</code> turns the result into a neatly ordered list, so the answer is predictable. The whole thing is O(n log n) at worst, far better than comparing every pair.</p>`);
+  walk("m09-l5-e2", `<p><b>Why each answer:</b> <code>a</code> grabs the last item directly: O(1). <code>b</code> has two loops one after the other, not nested: n + n, still O(n). <code>c</code> has a loop inside a loop over the same list: n × n = O(n^2). <code>d</code> halves n every step, so it runs about log n times: O(log n).</p>`);
+
+  enrich("m09-l6", {
+    early: [{ t: "text", html: `<h3>Patterns are shortcuts for your brain</h3><p>After solving a few hundred problems, programmers notice the same shapes coming back. Learn the shape once and you can use it everywhere:</p><ul><li><b>Frequency map</b>: "how many times does each thing appear?" Count with a dictionary in one pass, then use the counts.</li><li><b>Two pointers</b>: on a <i>sorted</i> list, put one finger at each end and move them towards each other depending on what you find.</li><li><b>Sliding window</b>: for "best stretch of k items in a row", keep a running total; when the window slides one step right, add the new item and subtract the one that fell off.</li></ul><p>The sliding window is a lovely example of avoiding repeated work. Recomputing <code>sum(nums[i:i+k])</code> for every position redoes almost the same addition again and again. Updating the total with one add and one subtract does the same job in one pass.</p>` }],
+    late: [
+      { t: "fun", html: `Spotify's "most played this week" lists are frequency maps at heart: count plays per song, then sort by count. Network monitoring tools use sliding windows to spot traffic spikes in the last 60 seconds without re-adding every packet each second.` },
+      { t: "mistake", html: `<p>Using two pointers on an <b>unsorted</b> list. The trick "sum too small, move the left pointer right" only works because moving right gives a bigger number. On [5, 1, 4] that promise is broken and you'll miss pairs. Sort first, or use a set instead.</p>` },
+    ],
+    simpler: `<p>Patterns are like dance moves. Once you know the step, you can use it in any song. Counting with a dictionary, two fingers walking towards each other, and a window sliding along: three moves that solve a huge number of problems.</p>`,
+  });
+  walk("m09-l6-e1", `<p><b>Line by line:</b> the first loop builds a dictionary of counts: <code>counts.get(c, 0) + 1</code> means "the old count, or 0 if new, plus one". The second loop walks the string again <i>in order</i> and returns the first character whose count is exactly 1. If none is found, return <code>None</code>.</p>`);
+  walk("m09-l6-e2", `<p><b>Line by line:</b> <code>left</code> starts at the smallest number and <code>right</code> at the biggest. If their sum is the target, we're done. If it's too small, the only way to grow the sum is to move <code>left</code> right. If it's too big, move <code>right</code> left. When the pointers meet, every useful pair has been tried.</p>`);
+  walk("m09-l6-e3", `<p><b>Line by line:</b> <code>window = sum(nums[:k])</code> adds up the first k items. Then for each new position, add the item entering on the right (<code>nums[i]</code>) and subtract the one leaving on the left (<code>nums[i - k]</code>). Keep the biggest total in <code>best</code>, and at the end divide by k and round to 2 decimals.</p>`);
+})();

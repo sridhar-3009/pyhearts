@@ -5,17 +5,21 @@ using Pyodide, so nothing needs installing. It works on a laptop, a tablet or a 
 
 ## What's inside
 
-- **14 modules**, from `print("Hello")` to classes, generators, decorators, real projects
-  and interview-style problems.
-- Every lesson has explanations, runnable examples, "predict the output" brain
-  exercises, quick quizzes, an *Explain it another way* section and a recap.
-- **Exercises with an automatic checker.** Hints unlock one by one, and the
-  solution (explained line by line) unlocks after 3 tries.
-- **Errors in plain English.** Every Python error gets an explanation and tips for fixing it.
-- **Brain Gym:** 45 logic puzzles, with 3 new ones each day.
-- Playground, cheat sheet, XP and day streak.
-- **Your compliments and notes:** praise when she solves things, and a personal note
-  that unlocks after each module.
+- **21 modules, 123 lessons and 381 exercises**, in three parts: Python foundations, thinking and pro Python,
+  and DSA by pattern (two pointers, sliding window, binary search, stacks, linked lists, heaps,
+  backtracking, trees, graphs, dynamic programming, greedy).
+- **Every lesson includes:**
+  - explanations, analogies, "In real life" boxes and "Common mistake" boxes
+  - runnable examples, "predict the output", "put the code in order" and quizzes
+  - an "Explain it another way" section and a recap
+- **Exercises in several kinds:** write it yourself, *Fix the bug* and *Make it fast* (with a time limit).
+  Each has hints, a line-by-line solution, and **🧭 Build it with me**, which turns the solution into
+  plain-English steps to type one at a time.
+- **170 one-line drills**, which build writing fluency one piece of syntax at a time.
+- **Brain Gym:** 85 logic and DSA puzzles, with 3 new ones each day.
+- Snippet buttons, "Type it yourself", errors explained in plain English, a playground and a cheat sheet.
+- **Motivation:** XP, level titles, day streak, combo counter, compliments from you (`js/config.js`) and
+  a note that unlocks after each module.
 
 ## Make it yours (2 minutes)
 
@@ -45,7 +49,8 @@ Progress is saved in her browser. Settings → *Download progress* moves it to a
 Content lives in `content/*.js` (the schema is documented in `js/course.js`). After any change:
 
 ```bash
-node tools/verify.mjs
+node tools/verify.mjs   # every solution, drill and puzzle runs in real Python
+node tools/audit.mjs    # explanation depth, missing pieces, broken HTML
 ```
 
 This runs every exercise solution through real Python, checks that starter code doesn't

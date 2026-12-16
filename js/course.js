@@ -6,7 +6,8 @@
 //   { t: "text",    html }                       plain explanation
 //   { t: "code",    code, run?: true, note?, inputs?: [..], error?: true }  example; error:true = meant to fail
 //   { t: "analogy", html }                       "Think of it like..."
-//   { t: "tip",     html } / { t: "warn", html }
+//   { t: "tip",     html } / { t: "warn", html } / { t: "mistake", html } (common mistake)
+//   { t: "fun",     html }                       "In real life": where this is used (apps, games, companies)
 //   { t: "quiz",    q, options: [..], answer: index, explain, label? }  label e.g. "Which pattern?", "Complexity check"
 //   { t: "parsons", q?, lines: [..correct order, indentation included, unique], output?, explain, label? }
 //                   shown shuffled; she reorders. Joined lines must run (and print output, if given).

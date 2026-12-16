@@ -28,6 +28,11 @@
     if (newDay) S.days.push(t);
     save();
     renderXP(true);
+    if (rankOf(before)[1] !== rankOf(S.xp)[1]) setTimeout(() => {
+      confetti();
+      modal(`<div class="heart">★</div><h2>Level up!</h2><p class="muted">You're now a</p><div class="rank-big">${esc(rankOf(S.xp)[1])}</div><div class="note">${esc(fmt(pick(["Look at you climbing, {name}! I'm so proud of you.", "New title unlocked. It suits you, just like everything else does.", "You earned this one, love. Every single XP."])))}<span class="sig">${esc(C.myName)} ♡</span></div><button class="btn btn-primary" data-close style="margin-top:1rem">Keep going</button>`,
+        (back, close) => $$("[data-close]", back).forEach(b => b.addEventListener("click", close)));
+    }, 1500);
     const ms = [100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10000].find(m => before < m && S.xp >= m);
     if (ms) setTimeout(() => toast(pick(C.xpMilestone).replaceAll("{xp}", ms)), 1800);
     if (newDay) { const s = streak(); if ([2, 3, 5, 7, 14, 21, 30, 50, 100].includes(s)) setTimeout(() => toast(pick(C.streak).replaceAll("{days}", s)), 2600); }
@@ -43,6 +48,13 @@
     }
     return n;
   }
+  const RANKS = [
+    [0, "Curious Beginner"], [60, "Hello-World Hero"], [200, "Variable Virtuoso"], [450, "Loop Lover"],
+    [800, "List Legend"], [1300, "Function Fanatic"], [2000, "Bug Slayer"], [3000, "Pattern Princess"],
+    [4200, "Data Structure Diva"], [5600, "Algorithm Queen"], [7500, "Coding Goddess"],
+  ];
+  const rankOf = (xp) => RANKS.filter(r => xp >= r[0]).pop();
+  const nextRank = (xp) => RANKS.find(r => r[0] > xp);
   // Combo: consecutive correct answers. Big celebrations at 3, 5, 10, 15...
   let combo = 0;
   function hit() {
@@ -114,6 +126,7 @@
   function renderXP(bump) {
     const el = $("#xp-pill"); if (!el) return;
     el.textContent = `${S.xp} XP`;
+    el.title = rankOf(S.xp)[1];
     if (bump) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); setTimeout(() => el.classList.remove("bump"), 900); }
   }
 
@@ -151,6 +164,7 @@
             <h1>${started ? "Ready for the next step?" : "Let's learn to code, together."}</h1>
             <p class="muted">${MODS.length} modules · ${LESSONS.length} lessons · ${ALL_EX.length} hands-on exercises. From your first <code>print()</code> to trees, graphs and dynamic programming, at your own pace.</p>
             <div class="note">${esc(fmt(C.welcome))}<span class="sig">${esc(C.myName)} ♡</span></div>
+            <div class="rank-row"><span class="rank-pill">★ ${esc(rankOf(S.xp)[1])}</span>${nextRank(S.xp) ? `<span class="muted small">${nextRank(S.xp)[0] - S.xp} XP to <b>${esc(nextRank(S.xp)[1])}</b></span>` : `<span class="muted small">Highest level reached!</span>`}</div>
             <div class="stats">
               <div class="stat"><b>${S.xp}</b><span>XP earned</span></div>
               <div class="stat"><b>${streak()}</b><span>day streak</span></div>
@@ -211,6 +225,8 @@
       case "analogy": return `<div class="block callout analogy"><span class="ic">Think of it like</span><div>${b.html}</div></div>`;
       case "tip": return `<div class="block callout tip"><span class="ic">Tip</span><div>${b.html}</div></div>`;
       case "warn": return `<div class="block callout warn"><span class="ic">Careful</span><div>${b.html}</div></div>`;
+      case "fun": return `<div class="block callout fun"><span class="ic">In real life</span><div>${b.html}</div></div>`;
+      case "mistake": return `<div class="block callout warn"><span class="ic">Common mistake</span><div>${b.html}</div></div>`;
       case "steps": return `<div class="block">${b.title ? `<div class="steps-title">${b.title}</div>` : ""}<ol class="steps">${b.items.map(i => `<li>${i}</li>`).join("")}</ol></div>`;
       case "table": return `<div class="block tbl-wrap"><table class="tbl">${b.caption ? `<caption>${b.caption}</caption>` : ""}<thead><tr>${b.head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${b.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
       case "quiz": return `<div class="block interact" data-quiz="${key}"><div class="kind">${esc(b.label || "Quick check")}</div><div class="q">${b.q}</div><div class="options">${b.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="letter">${"ABCDEF"[i]}</span><span>${o}</span></button>`).join("")}</div><div class="fb"></div></div>`;
@@ -231,6 +247,13 @@
     return idx;
   }
 
+  // Saved answers are keyed by the question's content, not its position,
+  // so adding new blocks to a lesson never mixes up her progress.
+  function bkey(l, b) {
+    const src = b.q || b.code || (b.lines || []).join("\n") || "";
+    let h = 5381; for (let i = 0; i < src.length; i++) h = ((h * 33) ^ src.charCodeAt(i)) >>> 0;
+    return `${l.id}:${b.t}:${h.toString(36)}`;
+  }
   function viewLesson([id]) {
     const idx = LESSONS.findIndex(x => x.l.id === id);
     if (idx < 0) { location.hash = "#/"; return; }
@@ -271,7 +294,7 @@
       el.addEventListener("click", async (e) => {
         const act = e.target.closest("[data-act]")?.dataset.act;
         if (act === "try") { S.playground = b.code; save(); location.hash = "#/playground"; }
-        if (act === "typeit") { typeIt(el, b.code, `${l.id}:${el.dataset.example}`); return; }
+        if (act === "typeit") { typeIt(el, b.code, bkey(l, b)); return; }
         if (act !== "run-example") return;
         out.hidden = false;
         out.innerHTML = `<div class="out-label">Output</div><pre class="out empty">Running…</pre>`;
@@ -282,8 +305,8 @@
 
     // Quizzes
     $$("[data-quiz]").forEach(el => {
-      const k = `${l.id}:${el.dataset.quiz}`;
       const b = l.body[+el.dataset.quiz];
+      const k = bkey(l, b);
       const show = (i, fresh) => {
         $$(".opt", el).forEach((o, j) => { o.disabled = true; if (j === b.answer) o.classList.add("right"); else if (j === i) o.classList.add("wrong"); });
         const ok = i === b.answer;
@@ -305,8 +328,8 @@
     // Predictions
     const norm = s => String(s).replace(/\r/g, "").split("\n").map(x => x.trimEnd()).join("\n").trim();
     $$("[data-predict]").forEach(el => {
-      const k = `${l.id}:${el.dataset.predict}`;
       const b = l.body[+el.dataset.predict];
+      const k = bkey(l, b);
       const ta = $("textarea", el);
       const show = (guess, fresh) => {
         const ok = norm(guess) === norm(b.answer);
@@ -319,8 +342,8 @@
 
     // Parsons (order the lines)
     $$("[data-parsons]").forEach(el => {
-      const k = `${l.id}:${el.dataset.parsons}`;
       const b = l.body[+el.dataset.parsons];
+      const k = bkey(l, b);
       let order = (S.predict[k] && S.predict[k].order) || shuffled(b.lines.length, k);
       const list = $(".parsons", el);
       const draw = () => {
@@ -550,8 +573,8 @@
       const act = e.target.closest("[data-act]")?.dataset.act;
       if (act === "run") run();
       else if (act === "check") check();
-      else if (act === "coach") { coach.el.hidden ? coach.open() : (coach.el.hidden = true); }
-      else if (act === "hint") { S.hints[ex.id] = (S.hints[ex.id] || 0) + 1; save(); refreshTools(); }
+      else if (act === "coach") { if (coach.el.hidden) { coach.open(); if (C.helpTaken) toast(pick(C.helpTaken)); } else coach.el.hidden = true; }
+      else if (act === "hint") { if (!S.hints[ex.id] && C.helpTaken && Math.random() < 0.5) toast(pick(C.helpTaken)); S.hints[ex.id] = (S.hints[ex.id] || 0) + 1; save(); refreshTools(); }
       else if (act === "reset") { if (confirm("Reset this exercise to the original starter code?")) { editor.value = ex.starter || ""; S.code[ex.id] = editor.value; save(); res.innerHTML = ""; } }
       else if (act === "solution") {
         const host = $(".sol-host", card);
@@ -811,7 +834,9 @@
     $(".lbl", el).textContent = { idle: "Python sleeping", loading: "Loading Python…", ready: "Python ready", running: "Running…", error: "Python offline" }[s];
   });
   renderXP();
-  if (herName() && S.days.length && !S.days.includes(today()) && C.comeback) setTimeout(() => toast(pick(C.comeback)), 900);
+  const hr = new Date().getHours();
+  if (herName() && (hr >= 23 || hr < 4) && C.lateNight) setTimeout(() => toast(pick(C.lateNight)), 1200);
+  else if (herName() && S.days.length && !S.days.includes(today()) && C.comeback) setTimeout(() => toast(pick(C.comeback)), 900);
   window.addEventListener("hashchange", route);
   route();
   if (!herName()) {

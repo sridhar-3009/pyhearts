@@ -522,3 +522,89 @@ else:
     },
   ],
 });
+
+// ── Enrichment: deeper explanations, real-life notes, common mistakes, line-by-line walkthroughs ──
+(function () {
+  const m = COURSE.modules.find(x => x.id === "m13");
+  const L = (id) => m.lessons.find(l => l.id === id);
+  const E = (id) => m.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  function enrich(id, { early = [], late = [], simpler = "" }) {
+    const l = L(id);
+    l.body.splice(1, 0, ...early);
+    let qi = -1; l.body.forEach((b, i) => { if (b.t === "quiz") qi = i; });
+    l.body.splice(qi < 0 ? l.body.length : qi, 0, ...late);
+    l.simpler += simpler;
+  }
+  function walk(id, html, hint) { const e = E(id); e.explain += html; if (hint) e.hints.push(hint); }
+
+  const plan = `<h3>How real projects get built</h3><p>Nobody writes a whole app in one go, not even senior engineers. They split it into small pieces, build one piece, test it, and only then move on. Each step in this project adds one piece on top of code that already works, so if something breaks you know it's in the part you just added.</p>`;
+
+  enrich("m13-l1", {
+    early: [{ t: "text", html: plan + `<p>For a to-do list, first decide how to <b>store</b> the data. Each task needs a title and whether it's done, so a dictionary fits perfectly: <code>{"title": "Buy milk", "done": False}</code>. The whole list is a list of those dictionaries. Once the data shape is clear, every function becomes a small question about that list: add one, mark one done, show them all, remove the finished ones.</p><p>Notice one human detail: people count from 1, Python counts from 0. When Hari says "complete task 2", the code uses <code>tasks[2 - 1]</code>. Translating between how people think and how Python indexes is something you'll do in every real app.</p>` }],
+    late: [
+      { t: "fun", html: `Todoist, Microsoft To Do and Apple Reminders all start from exactly this shape: a list of task records with a title and a done flag. Everything else (due dates, reminders, colours) is just more keys in the dictionary.` },
+      { t: "mistake", html: `<p>Removing items from a list while looping over it:</p><pre>for t in tasks:\n    if t["done"]:\n        tasks.remove(t)</pre><p>When an item is removed, everything shifts left and the loop skips the next item, so two finished tasks in a row leave one behind. Build a new list instead: <code>tasks[:] = [t for t in tasks if not t["done"]]</code>.</p>` },
+    ],
+  });
+  walk("m13-l1-e1", `<p><b>Line by line:</b> <code>add_task</code> strips spaces and refuses an empty title by returning False. Otherwise it appends a new dictionary with <code>"done": False</code> and returns True. <code>complete_task</code> checks the number is between 1 and the list length, then marks <code>tasks[number - 1]</code> as done; out-of-range numbers return False instead of crashing.</p>`);
+  walk("m13-l1-e2", `<p><b>Line by line:</b> an empty list gets a friendly "Nothing to do!". Otherwise <code>enumerate(tasks, start=1)</code> numbers each task from 1. The one-line if picks "x" for done tasks and a space otherwise. Each formatted line is collected, and <code>"\\n".join(lines)</code> joins them into one multi-line string.</p>`);
+  walk("m13-l1-e3", `<p><b>Line by line:</b> <code>clear_done</code> remembers the size, then replaces the list's contents (<code>tasks[:] =</code> changes the original list, not a copy) with only unfinished tasks, and returns how many were removed. <code>progress</code> counts done tasks, calculates a rounded percentage (avoiding division by zero for an empty list), and formats the summary.</p>`);
+
+  enrich("m13-l2", {
+    early: [{ t: "text", html: plan + `<p>A grade book stores each student's marks in a dictionary: <code>{"Asha": [82, 90, 75], "Ben": [60, 58]}</code>. Names are keys, lists of marks are values. From that one structure we can answer everything a teacher asks: each student's average, a letter grade, who's top, how many passed.</p><p>The key design idea here is <b>reuse</b>. Write <code>average</code> once, test it, and then every later function calls it instead of redoing the maths. Walk through Asha: (82 + 90 + 75) / 3 = 82.3, so the letter function checks 82.3 ≥ 90 (no), ≥ 80 (yes) and returns "B". Because the elif chain checks from the top down, the first true condition wins, which is why the order of the checks matters.</p>` }],
+    late: [
+      { t: "fun", html: `School systems like Google Classroom and university portals calculate averages, letter grades and class statistics exactly like this, just with databases instead of dictionaries.` },
+      { t: "mistake", html: `<p>Checking grade bands from the bottom up:</p><pre>if avg &gt;= 60: return "D"\nif avg &gt;= 90: return "A"</pre><p>A 95 is also ≥ 60, so everyone above 60 gets a D! Always check the highest band first and work downwards.</p>` },
+    ],
+    simpler: `<p>Think of a teacher's notebook: one page per student with their marks. To get a report, the teacher averages each page, writes a letter on top, then sorts the pages from best to worst. Our functions do exactly those steps, one at a time.</p>`,
+  });
+  walk("m13-l2-e1", `<p><b>Line by line:</b> <code>average</code> returns 0.0 for an empty list (so we never divide by zero), otherwise the sum divided by the count, rounded to 1 decimal. <code>letter</code> checks the bands from highest to lowest; the first matching <code>if</code> returns, and anything below 60 falls through to "F".</p>`);
+  walk("m13-l2-e2", `<p><b>Line by line:</b> <code>sorted(grades, key=...)</code> sorts the student names by their average, and <code>reverse=True</code> puts the best first. For each name we compute the average once, then build a line like "Asha: 82.3 (B)" using the <code>letter</code> function from step 1.</p>`);
+  walk("m13-l2-e3", `<p><b>Line by line:</b> an empty grade book returns safe default values. Otherwise a dictionary comprehension computes every student's average. <code>max(avgs, key=avgs.get)</code> finds the name with the highest average. The class average, the number of averages at or above the pass mark, and the spread (highest minus lowest) are all calculated from the list of averages.</p>`);
+
+  enrich("m13-l3", {
+    early: [{ t: "text", html: plan + `<p>A bank account is the perfect class: it has data (owner, balance, history) and rules (no negative deposits, no overdrafts). The rules live inside the methods, so nobody can break them by accident.</p><p>We also create our own error type: <code>class InsufficientFunds(Exception): pass</code>. That one line makes a brand-new kind of error that can be raised and caught like any built-in one. Code that uses the account can then write <code>except InsufficientFunds:</code> and show "Not enough money", while other bugs still show up as normal errors.</p><p>Walk through a transfer of 30 from Asha to Ben: <code>asha.withdraw(30)</code> runs first. If Asha only has 20, it raises before Ben gets anything, so money is never created out of thin air. Only if the withdrawal succeeds does <code>ben.deposit(30)</code> run.</p>` }],
+    late: [
+      { t: "fun", html: `Real banks call this "atomic" transfers: either both sides happen or neither does. Payment companies like Stripe spend huge effort making sure a crash halfway through can never take money from one account without adding it to the other.` },
+      { t: "mistake", html: `<p>Changing the balance <i>before</i> checking the rules:</p><pre>def withdraw(self, amount):\n    self.balance -= amount\n    if self.balance &lt; 0:\n        raise InsufficientFunds()</pre><p>The error is raised, but the money has already gone and the balance stays negative. Check first, then change the data.</p>` },
+    ],
+  });
+  walk("m13-l3-e1", `<p><b>Line by line:</b> <code>InsufficientFunds</code> is our custom error. <code>deposit</code> rejects amounts of 0 or less, then adds to the balance. <code>withdraw</code> checks two rules in order (positive amount, enough money) and raises the right error for each, and only then subtracts.</p>`);
+  walk("m13-l3-e2", `<p><b>Line by line:</b> <code>__init__</code> now also starts an empty <code>history</code> list. After each successful deposit or withdrawal, a tuple like ("deposit", 50) is appended, so failed attempts never appear in the history. <code>transfer</code> simply reuses withdraw and deposit; because withdraw raises on failure, the deposit line is never reached if there isn't enough money.</p>`);
+  walk("m13-l3-e3", `<p><b>Line by line:</b> <code>statement</code> starts with the owner's name. For each history entry it picks "+" for deposits and "-" for withdrawals and formats the amount with 2 decimals (<code>:.2f</code>). It ends with the balance, and <code>"\\n".join</code> turns the list of lines into one printable statement.</p>`);
+
+  enrich("m13-l4", {
+    early: [{ t: "text", html: plan + `<p>The board is a list of 3 rows, each a list of 3 cells: <code>"X"</code>, <code>"O"</code> or <code>" "</code>. To read one cell you use two indexes, <code>board[row][col]</code>. The top-right corner is <code>board[0][2]</code>.</p><p>The clever step is to stop thinking about "rows, columns and diagonals" separately. There are exactly <b>8 winning lines</b>: 3 rows, 3 columns, 2 diagonals. If one function collects all 8 as lists, then checking for a winner becomes simple: does any line contain three of the same mark (and not blanks)?</p><p>Walk through the diagonals. The main diagonal is where row equals column: (0,0), (1,1), (2,2). The other diagonal has row + column = 2: (0,2), (1,1), (2,0), which is why the code uses <code>board[i][2 - i]</code>.</p>` }],
+    late: [
+      { t: "fun", html: `Chess apps like Lichess check for checkmate with the same idea: collect every possible line of attack, then test each one. Turning a fiddly problem into "make a list of all cases, then loop over it" is a trick game programmers use all the time.` },
+      { t: "mistake", html: `<p>Counting blanks as a win. <code>line.count(line[0]) == 3</code> is also true for an empty row <code>[" ", " ", " "]</code>! That's why the real check also requires <code>line[0] != " "</code>.</p>` },
+    ],
+    simpler: `<p>Picture the board as a little 3×3 noughts and crosses grid drawn on paper. Instead of staring at the whole grid, you trace the 8 lines with your finger one at a time, asking "are these three the same?". The code does exactly that.</p>`,
+  });
+  walk("m13-l4-e1", `<p><b>Line by line:</b> first copy each of the 3 rows as a line. Then for each column <code>c</code>, collect <code>board[r][c]</code> from every row. The main diagonal takes <code>board[i][i]</code>, and the other diagonal <code>board[i][2 - i]</code>. That's 3 + 3 + 2 = 8 lines in total.</p>`);
+  walk("m13-l4-e2", `<p><b>Line by line:</b> <code>winner</code> loops over the 8 lines from <code>all_lines</code>. A line wins if its first cell isn't blank and that mark appears 3 times. The first winning line returns its mark; if none wins, the function returns None.</p>`);
+  walk("m13-l4-e3", `<p><b>Line by line:</b> <code>status</code> checks for a winner first. If there's none, it flattens the board into one list of 9 cells; no blanks means a draw. Otherwise X moves first, so equal counts mean it's X's turn. <code>play</code> only places the mark if the row and column are on the board and the cell is empty, returning True or False.</p>`);
+
+  enrich("m13-l5", {
+    early: [{ t: "text", html: plan + `<p>Text analysis has one golden rule: <b>clean the data first</b>. To a computer, "Hello", "hello" and "hello!" are three different words. So step 1 lowercases everything, splits on spaces, and strips punctuation from the ends of each piece with <code>piece.strip(string.punctuation)</code>. Only then do the counts mean anything.</p><p>Walk through "Hi! hi, there.": lowercase gives "hi! hi, there.", splitting gives ["hi!", "hi,", "there."], and stripping punctuation gives ["hi", "hi", "there"]. Now counting with a dictionary gives {"hi": 2, "there": 1}, the familiar frequency-map pattern.</p><p>For the top words, sort the (word, count) pairs by count, biggest first, and break ties alphabetically so the result is always the same.</p>` }],
+    late: [
+      { t: "fun", html: `Twitter/X trending topics, Google search suggestions and tools that check essays for overused words all start with this exact pipeline: clean the text, split into words, count, and sort.` },
+      { t: "mistake", html: `<p>Splitting with <code>split(" ")</code> instead of <code>split()</code>. With two spaces in a row, <code>"a  b".split(" ")</code> gives ["a", "", "b"], with an empty "word" in the middle. Plain <code>split()</code> splits on any amount of whitespace and never produces empty pieces.</p>` },
+    ],
+  });
+  walk("m13-l5-e1", `<p><b>Line by line:</b> <code>words</code> lowercases and splits the text, strips punctuation from each piece, and keeps only non-empty results (a lone "!" becomes empty and is skipped). <code>word_counts</code> reuses <code>words</code> and builds a frequency dictionary with the <code>counts.get(w, 0) + 1</code> pattern.</p>`);
+  walk("m13-l5-e2", `<p><b>Line by line:</b> <code>word_counts(text).items()</code> gives (word, count) pairs. The sort key <code>(-pair[1], pair[0])</code> sorts by count from high to low, then alphabetically for ties. Slicing <code>[:n]</code> keeps just the top n.</p>`);
+  walk("m13-l5-e3", `<p><b>Line by line:</b> the words are cleaned once and reused. Sentences are counted by walking every character and counting the <i>start</i> of each run of ".!?", so "Wow!!!" counts as one sentence. The dictionary then reports total words, unique words (via a set), sentences, the longest word, and the average word length, with safe values for empty text.</p>`);
+
+  enrich("m13-l6", {
+    early: [{ t: "text", html: plan + `<p>A password checker turns security advice into rules a computer can test: at least 8 characters, a lowercase letter, an uppercase letter, a digit and a symbol. Each rule is one line using <code>any(...)</code>: <code>any(c.isdigit() for c in password)</code> means "is at least one character a digit?".</p><p>Returning a <b>list of problems</b> instead of just True/False is a nice design choice: the app can show the user exactly what to fix. Walk through "hello123": length 8 is fine, it has lowercase and digits, but no uppercase and no symbol, so the list is ["Add an uppercase letter", "Add a symbol"].</p><p>For generating passwords, the trick is to <b>guarantee</b> one character from each group first, fill the rest randomly, then shuffle so the guaranteed ones aren't always at the start.</p>` }],
+    late: [
+      { t: "fun", html: `Password managers like 1Password and Bitwarden generate passwords exactly this way, and sites show a strength meter while you type. Real systems also check against lists of millions of leaked passwords, like our small COMMON set.` },
+      { t: "mistake", html: `<p>Using the <code>random</code> module for real security. It's fine for games and learning, but its numbers can be predicted. For real passwords, Python provides the <code>secrets</code> module: <code>secrets.choice(chars)</code> is designed to be unpredictable.</p>` },
+    ],
+    simpler: `<p>Think of a nightclub with five rules for getting in. The checker is the bouncer going down the list: "long enough? lowercase? uppercase? number? symbol?". Anything that fails goes on a list, so you know exactly what to fix before trying again.</p>`,
+  });
+  walk("m13-l6-e1", `<p><b>Line by line:</b> start with an empty <code>problems</code> list. Each <code>if</code> tests one rule: the length, then <code>any(...)</code> for lowercase, uppercase, digits, and a symbol (a character that is <i>not</i> a letter or digit). Every rule that fails adds its message, and the full list is returned (empty means perfect).</p>`);
+  walk("m13-l6-e2", `<p><b>Line by line:</b> start from 5 points minus one per problem found by <code>check</code>. Long passwords (12+) earn a bonus point. A password on the COMMON list drops to 0 whatever it contains. Finally the score is turned into a label: up to 2 is weak, 3–4 okay, 5 strong, 6 very strong.</p>`);
+  walk("m13-l6-e3", `<p><b>Line by line:</b> lengths under 8 are refused with a ValueError. <code>groups</code> lists the four kinds of characters. One <code>random.choice</code> from each group guarantees every rule passes, the rest of the length is filled from all characters, <code>random.shuffle</code> mixes the order, and <code>"".join</code> turns the list back into text.</p>`);
+})();

@@ -539,3 +539,84 @@ for t, w in [("59", "0 h 0 min 59 s"), ("7200", "2 h 0 min 0 s"), ("86399", "23 
     },
   ],
 });
+
+// ── Enrichment: extra explanation, real-life examples, common mistakes, walkthroughs ──
+(function () {
+  const m = COURSE.modules.find(x => x.id === "m02");
+  const L = (id) => m.lessons.find(l => l.id === id);
+  const E = (id) => m.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  const add = (id, blocks) => { const b = L(id).body; let i = b.length; for (let j = b.length - 1; j >= 0; j--) if (b[j].t === "quiz") { i = j; break; } b.splice(i, 0, ...blocks); };
+  const simpler = (id, html) => { L(id).simpler += html; };
+  const walk = (id, html, ...hints) => { const e = E(id); e.explain += html; e.hints.push(...hints); };
+
+  // ── Lesson 1: variables ──
+  add("m02-l1", [
+    { t: "text", html: `<h3>Why bother with variables?</h3><p>Imagine a shop program that uses the price £4 in twenty different places. When the price changes to £5, you'd have to find and fix all twenty. With a variable, you write <code>price = 4</code> once, use <code>price</code> everywhere, and change one line when the price changes. Variables also give values <b>meaning</b>: <code>price * qty</code> tells a story, while <code>4 * 3</code> is just numbers.</p><h3>Walking through it line by line</h3><ol><li><code>price = 4</code>: Python makes a box, writes "price" on its label, and puts 4 inside.</li><li><code>qty = 3</code>: a second box called "qty" holding 3.</li><li><code>total = price * qty</code>: Python looks inside both boxes (4 and 3), multiplies them, and puts 12 in a new box called "total".</li><li><code>print("Total:", total)</code>: Python looks inside "total" and shows 12.</li></ol><p>Good names make code easy to read: <code>total_price</code> beats <code>tp</code>, and <code>tp</code> beats <code>x</code>. Use lowercase words joined with underscores. Python people call this snake_case.</p>` },
+    { t: "code", code: `price = 4\nqty = 3\ntotal = price * qty\nprint("Total:", total)`, run: true },
+    { t: "fun", html: `Your Instagram follower count, your phone's battery percentage, the number on your Spotify "Liked Songs" playlist: each one is a variable inside a program, a named box holding a value that gets updated when things change.` },
+    { t: "mistake", html: `<p>Putting the variable name in quotes when you print it:</p><pre class="code">name = "Riya"\nprint("name")</pre><p>This prints the word <b>name</b>, not Riya! Quotes mean "this exact text". <b>Fix:</b> no quotes around a variable: <code>print(name)</code> looks inside the box and prints <b>Riya</b>.</p>` },
+  ]);
+  walk("m02-l1-e1", `<p><b>Line by line:</b></p><ol><li><code>name = "Ananya"</code> stores text, so it needs quotes.</li><li><code>age = 21</code> stores a number, so no quotes.</li><li><code>print(name)</code> looks inside the name box and shows it.</li><li><code>print(age)</code> does the same for age, on the next line.</li></ol>`,
+    `It looks like:<br><code>name = "..."</code><br><code>age = number</code><br><code>print(name)</code><br><code>print(age)</code>`);
+  walk("m02-l1-e2", `<p><b>Line by line:</b> each print has two parts: a label in quotes (shown exactly) and a variable without quotes (Python fetches its value). <code>print("Name:", name)</code> becomes "Name: Zara". Because you used the variables, changing <code>name</code> at the top would update the output automatically.</p>`,
+    `It looks like: <code>print("Label:", variable)</code>, three times.`);
+
+  // ── Lesson 2: changing variables ──
+  add("m02-l2", [
+    { t: "text", html: `<h3>Why <code>x = x + 1</code> isn't nonsense</h3><p>In maths, <code>x = x + 1</code> is impossible. In Python, <code>=</code> isn't "equals", it's "store". And Python always works out the <b>right side first</b>, then stores the result in the name on the left. So for <code>x = x + 1</code> when x is 5:</p><ol><li>Right side: look inside x (5), add 1, get 6.</li><li>Store 6 in x. The old 5 is replaced.</li></ol><p>The shortcuts do the same thing with less typing: <code>x += 1</code> (add), <code>x -= 2</code> (subtract), <code>x *= 3</code> (multiply). Read <code>lives -= 1</code> as "lives goes down by one".</p>` },
+    { t: "code", code: `lives = 3\nprint("Lives:", lives)\nlives -= 1\nprint("Ouch! Lives:", lives)\nlives += 2\nprint("Bonus! Lives:", lives)`, run: true },
+    { t: "fun", html: `Your step-counter app does <code>steps = steps + 1</code> every time your phone feels a step. A bank app does <code>balance = balance - price</code> when you pay for coffee. Every score in every game you've played went up with a line just like <code>score += 10</code>.` },
+    { t: "mistake", html: `<p>Doing the maths but not storing it:</p><pre class="code">score = 10\nscore + 5\nprint(score)</pre><p>This prints <b>10</b>. <code>score + 5</code> calculates 15 and then throws it away, because nothing stored it. <b>Fix:</b> <code>score = score + 5</code> or <code>score += 5</code>.</p>` },
+  ]);
+  simpler("m02-l2", `<p>Think of a whiteboard with "score: 10" on it. To add 5, you read 10, work out 15, rub out the old number and write 15. That's exactly <code>score = score + 5</code>.</p>`);
+  walk("m02-l2-e1", `<p>Each <code>level += 1</code> reads the current level, adds 1, and stores it back: 1 becomes 2, 2 becomes 3, 3 becomes 4. The print after each one shows the new value.</p>`,
+    `It looks like a pair of lines, repeated three times: <code>level += 1</code> then <code>print(level)</code>.`);
+  walk("m02-l2-e2", `<p>Bonus: Python also has a one-line swap, <code>left, right = right, left</code>, which you'll see again in DSA. But the temp-cup version shows you exactly what's happening.</p>`,
+    `It looks like: <code>temp = left</code>, <code>left = right</code>, <code>right = temp</code>.`);
+  walk("m02-l2-e3", `<p><b>The trace:</b></p><ol><li><code>p = 2</code>: p is 2.</li><li><code>q = p + 3</code>: q is 2 + 3 = 5.</li><li><code>p = q * 2</code>: uses the NEW q, so p is 10.</li><li><code>q = q - p</code>: q is 5 - 10 = -5.</li></ol><p>The final print shows q, which is -5. The trick is always using the latest value in each box.</p>`,
+    `It looks like: <code>answer = the number you traced</code>`);
+
+  // ── Lesson 3: numbers ──
+  add("m02-l3", [
+    { t: "text", html: `<h3>Three kinds of division, explained with sweets</h3><p>You have 17 sweets and 5 friends:</p><ul><li><code>17 / 5</code> is <b>3.4</b>: normal division, always gives a decimal (a <i>float</i>), even <code>10 / 2</code> gives 5.0.</li><li><code>17 // 5</code> is <b>3</b>: whole sweets each friend gets. It chops off the decimal part.</li><li><code>17 % 5</code> is <b>2</b>: the sweets left over (the remainder).</li></ul><p>Python also follows the maths order of operations: brackets first, then <code>**</code> (powers), then <code>* / // %</code>, and <code>+ -</code> last. When in doubt, add brackets. They never hurt and they make your intention clear.</p><p>Whole numbers are called <b>ints</b> (integers) and decimals are <b>floats</b>. Mixing them is fine: <code>2 + 0.5</code> is 2.5.</p>` },
+    { t: "code", code: `print(17 / 5)\nprint(17 // 5)\nprint(17 % 5)\nprint(2 ** 10)\nprint((2 + 3) * 4, 2 + 3 * 4)`, run: true },
+    { t: "predict", code: `print(7 // 2, 7 % 2)`, answer: "3 1", explain: "7 // 2 is how many whole 2s fit in 7: three. 7 % 2 is what's left over: 1. (Any odd number % 2 is 1, which is how programs test for odd numbers.)" },
+    { t: "fun", html: `The <code>%</code> operator is everywhere. Apps check if a number is even with <code>n % 2 == 0</code>. Clocks wrap round with <code>% 12</code> or <code>% 24</code>. And when YouTube shows a 225-second video as <b>3:45</b>, it's doing <code>225 // 60</code> (3 minutes) and <code>225 % 60</code> (45 seconds).` },
+    { t: "mistake", html: `<p>Forgetting brackets when calculating an average:</p><pre class="code">average = 10 + 20 / 2\nprint(average)</pre><p>This prints <b>20.0</b>, not 15, because division happens before addition: 20 / 2 = 10, then 10 + 10. <b>Fix:</b> <code>average = (10 + 20) / 2</code>.</p>` },
+  ]);
+  walk("m02-l3-e1", `<p><b>Line by line:</b> <code>sweets // friends</code> is 47 // 6 = 7, because six friends times seven sweets is 42. <code>sweets % friends</code> is what's left: 47 - 42 = 5. Using the variables (not 47 and 6) means the code still works if the numbers change.</p>`,
+    `It looks like: <code>print("Each friend gets", a // b)</code> and <code>print("Left over:", a % b)</code>`);
+  walk("m02-l3-e2", `<p><b>Line by line:</b> <code>radius ** 2</code> is 5 × 5 = 25. Then <code>pi * 25</code> is 78.53975. Python does the power before the multiply, so no brackets are needed. <code>round(area, 2)</code> keeps two decimals: 78.54.</p>`,
+    `It looks like: <code>area = pi * radius ** 2</code> then <code>print(round(area, 2))</code>`);
+  walk("m02-l3-e3", `<p><b>Line by line:</b> <code>total // 60</code> asks how many full hours fit: 135 // 60 = 2. <code>total % 60</code> gives the minutes left over: 135 - 120 = 15. The print joins the numbers and words with spaces automatically.</p>`,
+    `It looks like: <code>hours = total // 60</code>, <code>minutes = total % 60</code>, then one print.`);
+
+  // ── Lesson 4: input ──
+  add("m02-l4", [
+    { t: "text", html: `<h3>What <code>input()</code> really does</h3><p>When Python reaches <code>input("Age: ")</code>, it shows the prompt, <b>pauses</b>, and waits for the person to type something and press Enter. Whatever they typed comes back as <b>text</b>, always, even if it looks like a number. The keyboard only sends characters, so "21" arrives as the two characters 2 and 1.</p><p>That's why we wrap it: <code>age = int(input("Age: "))</code>. Read it from the inside out:</p><ol><li><code>input("Age: ")</code> runs first and gives the text <code>"21"</code>.</li><li><code>int(...)</code> turns that text into the number 21.</li><li><code>age = ...</code> stores the number.</li></ol><p>Use <code>int()</code> for whole numbers and <code>float()</code> for numbers that might have decimals. On this site, type your inputs in the <b>Inputs</b> box under the editor, one per line, before pressing Run.</p>` },
+    { t: "code", code: `name = input("What's your name? ")\nprint("Hi", name, "nice to meet you!")`, run: true, inputs: ["Hari"] },
+    { t: "fun", html: `Every login box, search bar and WhatsApp message field is <code>input</code>: the program receives your text and decides what to do with it. When you type 25 into an "age" box on a website, the site really receives the text "25" and converts it, exactly like <code>int()</code>.` },
+    { t: "mistake", html: `<p>Using <code>int()</code> when the number has a decimal point:</p><pre class="code">price = int(input("Price: "))   # she types 2.5</pre><p>This crashes with <code>ValueError: invalid literal for int()</code>, because "2.5" isn't a whole number. <b>Fix:</b> use <code>float(input("Price: "))</code> for prices, heights, temperatures and anything else that can have decimals.</p>` },
+  ]);
+  simpler("m02-l4", `<p>Remember the rule in five words: <b>input always gives you text</b>. If you want to do maths with it, convert it first with <code>int()</code> or <code>float()</code>.</p>`);
+  walk("m02-l4-e1", `<p><b>Line by line:</b> <code>input("Name: ")</code> shows the prompt and waits, and the typed name is stored in <code>name</code>. Then <code>"Hello, " + name + "!"</code> glues three pieces of text together with no extra spaces, so the ! sits right after the name.</p>`,
+    `It looks like: <code>name = input("Name: ")</code> then <code>print("Hello, " + name + "!")</code>`);
+  walk("m02-l4-e2", `<p><b>Line by line:</b> <code>input("Age: ")</code> gives text like "21". <code>int(...)</code> turns it into the number 21, which is stored in <code>age</code>. Then <code>age + 10</code> is real maths, 31, printed after the label. Without <code>int</code>, Python would try to add text and a number and crash.</p>`,
+    `It looks like: <code>age = int(input("Age: "))</code> then <code>print("In 10 years you will be", age + 10)</code>`);
+  walk("m02-l4-e3", `<p><b>Line by line:</b> each input is wrapped in <code>float()</code>, because the numbers can have decimals: "2.5" becomes 2.5 and "1.25" becomes 1.25. Then <code>a + b</code> is a real sum, 3.75. With <code>int()</code> instead, "2.5" would crash the program.</p>`,
+    `It looks like: <code>a = float(input("First: "))</code>, the same for b, then <code>print("Sum:", a + b)</code>`);
+
+  // ── Lesson 5: calculators ──
+  add("m02-l5", [
+    { t: "text", html: `<h3>The recipe behind every small program: Input, Process, Output</h3><p>Almost every program you'll write in this module has the same three parts:</p><ol><li><b>Input:</b> get the values (from <code>input()</code> or variables). Convert them to numbers.</li><li><b>Process:</b> do the calculation and store the result in a well-named variable.</li><li><b>Output:</b> print the result neatly, rounded if needed.</li></ol><p>Before writing code, say the plan in English. For a tip calculator: "Ask for the bill. Work out 10% of it. Add it to the bill. Print both." Now each sentence becomes one line of code. Planning first is the secret to never staring at a blank editor: you're not inventing code, you're translating your sentences.</p><p>Let's see the tip calculator built from that exact plan. Each line matches one sentence.</p>` },
+    { t: "code", code: `bill = float(input("Bill: "))\ntip = bill * 0.1\nprint("Tip:", round(tip, 2))\nprint("Total:", round(bill + tip, 2))`, run: true, inputs: ["40"] },
+    { t: "fun", html: `The fare estimate in a taxi app, the currency converter at the top of Google, a BMI calculator, the "you save £3.20" line in a shopping cart: they're all Input, Process, Output programs, just like the ones you're building now, only with a nicer screen on top.` },
+    { t: "mistake", html: `<p>Forgetting how many decimals to keep:</p><pre class="code">print(round(22.456))</pre><p>This prints <b>22</b>, because <code>round()</code> with one value rounds to a whole number. <b>Fix:</b> tell it how many decimal places you want: <code>round(22.456, 2)</code> gives <b>22.46</b>.</p>` },
+  ]);
+  simpler("m02-l5", `<p>Next time you're stuck, write three comments first: <code># input</code>, <code># process</code>, <code># output</code>. Then fill in one line under each. Small steps, never a blank page.</p>`);
+  walk("m02-l5-e1", `<p><b>Line by line:</b> the bill can have pence, so it uses <code>float</code>. People is a whole number, so it uses <code>int</code>. <code>share = bill / people</code> divides it up, and <code>round(share, 2)</code> keeps it to pounds and pence.</p>`,
+    `It looks like: two input lines, <code>share = bill / people</code>, then <code>print("Each pays:", round(share, 2))</code>`);
+  walk("m02-l5-e2", `<p><b>Line by line:</b> <code>float(input(...))</code> reads the Celsius value, which might have decimals. The formula <code>c * 9 / 5 + 32</code> follows the maths order: multiply and divide first, then add 32. For 37 that's 98.6. <code>round(f, 1)</code> keeps one decimal.</p>`,
+    `It looks like: <code>c = float(input("Celsius: "))</code>, <code>f = c * 9 / 5 + 32</code>, <code>print("Fahrenheit:", round(f, 1))</code>`);
+  walk("m02-l5-e3", ``, `It looks like: <code>h = total // 3600</code>, <code>rest = total % 3600</code>, <code>m = rest // 60</code>, <code>s = rest % 60</code>`);
+})();

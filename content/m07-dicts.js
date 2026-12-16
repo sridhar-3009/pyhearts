@@ -90,7 +90,7 @@ if src2 != _src:
           ["<code>d.keys()</code>", "each key", "tea, cake, juice"], ["<code>d.values()</code>", "each value", "2.5, 3.0, 2.0"], ["<code>d.items()</code>", "each (key, value) pair", "('tea', 2.5), ..."],
         ]},
         { t: "code", code: `prices = {"tea": 2.5, "cake": 3.0, "juice": 2.0}\nfor item, price in prices.items():\n    print(f"{item:<6} {price:.2f}")\n\nprint("Total:", sum(prices.values()))\nprint("Items:", list(prices.keys()))`, run: true },
-        { t: "tip", html: `<code>.items()</code> with unpacking (<code>for key, value in d.items()</code>) is the one you'll use most. In f-strings, <code>{price:.2f}</code> shows 2 decimal places and <code>{item:<6}</code> pads to 6 characters.` },
+        { t: "tip", html: `<code>.items()</code> with unpacking (<code>for key, value in d.items()</code>) is the one you'll use most. In f-strings, <code>{price:.2f}</code> shows 2 decimal places and <code>{item:&lt;6}</code> pads to 6 characters.` },
         { t: "analogy", html: `Looping over a dict is like going through a photo album where each photo has a caption. <code>keys()</code> reads only the captions, <code>values()</code> looks only at the photos, and <code>items()</code> gives you both together.` },
         { t: "text", html: `<h3>Finding the key with the biggest value</h3>` },
         { t: "code", code: `votes = {"pizza": 12, "sushi": 19, "tacos": 7}\nbest = None\nfor food, n in votes.items():\n    if best is None or n > votes[best]:\n        best = food\nprint("Winner:", best)\n\n# shortcut: compare keys by their value\nprint("Winner:", max(votes, key=votes.get))`, run: true },
@@ -360,3 +360,106 @@ for lst, want in [("[1, 2, 3]", None), ("[4, 4]", 4), ("[9, 1, 2, 1, 9]", 1)]:
     },
   ],
 });
+
+// ── Enrichment: deeper explanations, real-life uses, common mistakes, walkthroughs ──
+(function () {
+  const mod = COURSE.modules.find(m => m.id === "m07");
+  const L = (id) => mod.lessons.find(l => l.id === id);
+  const E = (id) => mod.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  const before = (id, blocks) => { const b = L(id).body; const i = b.findIndex(x => x.t === "predict" || x.t === "quiz"); b.splice(i < 0 ? b.length : i, 0, ...blocks); };
+  const end = (id, blocks) => { const b = L(id).body; const i = b.map(x => x.t).lastIndexOf("quiz"); b.splice(i < 0 ? b.length : i, 0, ...blocks); };
+  const walk = (id, html) => { E(id).explain = html; };
+  const hint = (id, h) => { E(id).hints.push(h); };
+
+  // l1 dictionaries
+  before("m07-l1", [
+    { t: "text", html: `<h3>Lists find by position, dictionaries find by name</h3><p>With a list you ask "what's in slot 2?". With a dictionary you ask "what's stored under <i>pizza</i>?". The name is called the <b>key</b> and what's stored is the <b>value</b>. That's why dictionaries are perfect when your data has natural labels: names and phone numbers, words and meanings, items and prices.</p><p>One lovely detail: reading, adding and changing all use the same square-bracket shape.</p><ul><li><code>menu["pizza"]</code> <b>reads</b> the value.</li><li><code>menu["cake"] = 4</code> <b>adds</b> a new pair if "cake" isn't there yet...</li><li>...and <b>replaces</b> the value if it already is. A key can only appear once.</li><li><code>del menu["soup"]</code> removes a pair, and <code>"soup" in menu</code> checks whether a key exists.</li></ul><p>Walk through it: start with <code>{"pizza": 10}</code>. After <code>menu["cake"] = 4</code> it's <code>{"pizza": 10, "cake": 4}</code>. After <code>menu["pizza"] = 12</code> it's <code>{"pizza": 12, "cake": 4}</code>: same key, new value.</p>` },
+    { t: "code", code: `menu = {"pizza": 10}\nmenu["cake"] = 4\nprint(menu)\nmenu["pizza"] = 12\nprint(menu)\nprint("is soup on the menu?", "soup" in menu)\nprint("soup price:", menu.get("soup", "not sold here"))`, run: true },
+    { t: "mistake", html: `<p>Reading a key that isn't there:</p><pre class="code">ages = {"Ana": 20}\nprint(ages["Ben"])   # KeyError: 'Ben'</pre><p>Square brackets crash on a missing key. Either check first with <code>if "Ben" in ages:</code>, or use <code>ages.get("Ben")</code>, which gives <code>None</code> (or a default you choose, like <code>ages.get("Ben", 0)</code>) instead of an error.</p>` },
+  ]);
+  end("m07-l1", [
+    { t: "fun", html: `Your phone's contacts app is a dictionary: name → number. When you log in to a website, the server looks your username up in something very like a dictionary. Dictionaries are so fast that Instagram can find one profile among 2 billion in a blink.` },
+    { t: "predict", code: `ages = {"Ana": 20, "Ben": 25}\nages["Ana"] = 21\nages["Cy"] = 30\nprint(len(ages), ages["Ana"], ages.get("Dan", 0))`, answer: "3 21 0", explain: "Ana's value is replaced (21), Cy is added, so there are 3 keys. Dan isn't there, so get returns the default 0 instead of crashing." },
+  ]);
+  walk("m07-l1-e1", `<ol><li><code>menu["tiramisu"] = 6.5</code>: the key is new, so this <b>adds</b> a pair.</li><li><code>menu["pizza"] = 11</code>: the key exists, so this <b>replaces</b> 10 with 11.</li><li><code>del menu["soup"]</code>: removes the soup pair completely.</li><li><code>print(menu["pasta"])</code> reads one value: 9.</li><li><code>print(menu)</code> shows the whole dictionary, in the order the keys were added.</li></ol>`);
+  walk("m07-l1-e2", `<ol><li><code>name = input()</code>: read the name to look up.</li><li><code>if name in phone_book:</code>: <code>in</code> checks the <b>keys</b> of a dictionary, so this asks "do we have this person?".</li><li><code>print(phone_book[name])</code>: safe now, because we know the key exists.</li><li><code>else:</code> print the friendly message with an f-string.</li></ol><p>Checking first avoids a KeyError.</p>`);
+  hint("m07-l1-e2", `The shape: <code>if name in phone_book:</code> then <code>print(phone_book[name])</code>, <code>else:</code> then <code>print(f"No number for {name}")</code>`);
+  walk("m07-l1-e3", `<ol><li><code>words = []</code>: we'll collect the translated words here.</li><li><code>sentence.split()</code> turns the sentence into a list of words.</li><li><code>dictionary.get(w, w)</code>: look the word up; if it's missing, use the default, which is the word itself. That's how "python" stays "python".</li><li><code>" ".join(words)</code> glues the list back into one string with spaces.</li></ol>`);
+
+  // l2 looping
+  before("m07-l2", [
+    { t: "text", html: `<h3>Three views of a dictionary</h3><p>A dictionary can be looped over in three ways, depending on what you need:</p><ul><li><code>for key in d:</code> gives just the keys (this is the default).</li><li><code>for value in d.values():</code> gives just the values.</li><li><code>for key, value in d.items():</code> gives both, as pairs. Each round, the pair is unpacked into two variables, exactly like tuple unpacking.</li></ul><p>Walk through <code>stock = {"apples": 3, "pears": 0}</code> with <code>.items()</code>: round 1 gives <code>fruit = "apples", n = 3</code>; round 2 gives <code>fruit = "pears", n = 0</code>. Dictionaries remember the order you added keys, so loops always go in that order.</p><p>Most real code uses <code>.items()</code>, because you usually want both the label and its value.</p>` },
+    { t: "code", code: `stock = {"apples": 3, "pears": 0, "plums": 5}\nfor fruit in stock:\n    print("key:", fruit)\nprint("total fruit:", sum(stock.values()))\nfor fruit, n in stock.items():\n    print(fruit, "->", n)`, run: true },
+    { t: "mistake", html: `<p>Forgetting <code>.items()</code> when you want two variables:</p><pre class="code">for item, qty in cart:\n    print(item, qty)\n# ValueError: too many values to unpack</pre><p>Looping over a dictionary directly gives only the keys (single strings), so Python can't split each one into two variables. Write <code>for item, qty in cart.items():</code>.</p>` },
+  ]);
+  end("m07-l2", [
+    { t: "fun", html: `An Uber Eats basket is a dictionary of item → quantity. To print your receipt, the app loops through <code>.items()</code>, multiplies by prices, and keeps a running total, which is exactly the first exercise below.` },
+    { t: "predict", code: `stock = {"apples": 3, "pears": 0, "plums": 5}\nfor fruit, n in stock.items():\n    if n > 0:\n        print(fruit, n)`, answer: "apples 3\nplums 5", explain: ".items() gives each pair in order. Pears has 0, so the if skips it." },
+  ]);
+  L("m07-l2").simpler += `<p>So the recipe is: if you need only the names, loop over the dictionary itself. If you need only the numbers, use <code>.values()</code>. If you need both, which is most of the time, use <code>.items()</code> and give the two variables good names, like <code>for name, score in results.items():</code>.</p>`;
+  walk("m07-l2-e1", `<ol><li><code>total = 0</code>: an accumulator for the whole basket.</li><li><code>for item, qty in cart.items():</code>: each round gives one item and how many we bought.</li><li><code>prices[item] * qty</code>: look the price up in the <b>other</b> dictionary and multiply.</li><li><code>total += cost</code>, then print the rounded line cost.</li><li>After the loop, print the rounded total.</li></ol><p>Two dictionaries working together is very common: one holds facts (prices), the other holds choices (the cart).</p>`);
+  walk("m07-l2-e2", `<ol><li><code>passed = []</code> and <code>top = None</code>: one list to fill and a "best so far" name.</li><li><code>for name, score in results.items():</code>: visit each student.</li><li><code>if score &gt;= 50: passed.append(name)</code>: the filter pattern.</li><li><code>if top is None or score &gt; results[top]:</code>: on the first round take anyone; later replace top only for a higher score.</li><li>Print both after the loop.</li></ol>`);
+  hint("m07-l2-e2", `The shape: inside <code>for name, score in results.items():</code> write two separate <code>if</code>s, one that appends to passed and one that updates top.`);
+
+  // l3 counting
+  before("m07-l3", [
+    { t: "text", html: `<h3>Watch the counting line work</h3><p>The magic line is <code>counts[w] = counts.get(w, 0) + 1</code>. Read it right to left: "get the current count for w (or 0 if we've never seen it), add 1, and store it back". Let's count the words in <code>"a b a"</code>:</p>` },
+    { t: "table", head: ["Word", "counts.get(w, 0)", "counts afterwards"], rows: [
+      ["a", "0 (never seen)", "{'a': 1}"],
+      ["b", "0 (never seen)", "{'a': 1, 'b': 1}"],
+      ["a", "1", "{'a': 2, 'b': 1}"],
+    ]},
+    { t: "text", html: `<p>The <code>, 0</code> inside <code>get</code> is what makes the first sighting work: there's no count yet, so we start from 0. Once you know this one line, you can count anything: words, letters, votes, colours, page visits. Python even has a ready-made tool for it, <code>collections.Counter</code>, which you'll meet in Module 10, but it's important to understand the hand-made version first.</p>` },
+    { t: "mistake", html: `<p>Adding 1 to a key that doesn't exist yet:</p><pre class="code">counts = {}\nfor w in ["hi", "hi"]:\n    counts[w] += 1   # KeyError: 'hi'</pre><p><code>+=</code> has to read the old value first, and on the first "hi" there isn't one. Use <code>counts[w] = counts.get(w, 0) + 1</code>, which starts from 0 when the key is new.</p>` },
+  ]);
+  end("m07-l3", [
+    { t: "fun", html: `"Trending" on X (Twitter) is the counting pattern on hashtags. Spotify Wrapped counts plays per artist and shows the biggest. Online shops count which products are viewed most. One line of dictionary counting runs huge parts of the internet.` },
+    { t: "predict", code: `counts = {}\nfor ch in "abca":\n    counts[ch] = counts.get(ch, 0) + 1\nprint(counts)`, answer: "{'a': 2, 'b': 1, 'c': 1}", explain: "a is seen first (count 1), then b, then c, then a again (count 2). Dictionaries keep the order in which keys were first added." },
+  ]);
+  walk("m07-l3-e1", `<ol><li><code>counts = {}</code>: an empty dictionary, created before the loop.</li><li><code>text.lower().split()</code>: make everything lowercase first, so "The" and "the" count as the same word, then split into words.</li><li><code>counts[w] = counts.get(w, 0) + 1</code>: the counting line. New words start from 0, seen words go up by 1.</li><li><code>print(counts)</code> after the loop.</li></ol>`);
+  walk("m07-l3-e2", `<ol><li>The loop is the counting pattern: <code>counts[a] = counts.get(a, 0) + 1</code> for every answer.</li><li><code>max(counts, key=counts.get)</code>: loop over the keys, but compare them by their count. It returns the key with the biggest value: "blue".</li><li><code>counts[winner]</code> looks up how many votes the winner got.</li><li>The f-string prints "blue: 4 votes".</li></ol>`);
+  hint("m07-l3-e2", `The shape: count first, then <code>winner = max(counts, key=counts.get)</code> and <code>print(f"{winner}: {counts[winner]} votes")</code>`);
+  walk("m07-l3-e3", `<ol><li>Build <code>counts_a</code> with the counting pattern over the letters of a.</li><li>Build <code>counts_b</code> the same way for b.</li><li><code>counts_a == counts_b</code>: two dictionaries are equal when they have the same keys with the same values, in any order. That's exactly "same letters, same number of times".</li><li>Store that True/False in <code>is_anagram</code> and print it.</li></ol>`);
+
+  // l4 nested data
+  before("m07-l4", [
+    { t: "text", html: `<h3>Read nested data one step at a time</h3><p>Real data is usually layers: a list of dictionaries, or a dictionary holding lists. The trick is to read the access <b>left to right, one bracket at a time</b>, and ask "what do I have now?" after each step.</p><p>Take <code>books[0]["title"]</code>:</p><ol><li><code>books</code> is a <b>list</b>, so we use a number: <code>books[0]</code> is the first book, which is a <b>dictionary</b>.</li><li>A dictionary uses a key: <code>["title"]</code> gives the string <code>"Dune"</code>.</li></ol><p>And <code>team["players"][1]</code>: <code>team</code> is a dictionary, so <code>["players"]</code> gives a list; a list uses a number, so <code>[1]</code> gives the second player. Lists take numbers, dictionaries take keys. If you're lost, <code>print(type(x))</code> tells you what you're holding.</p>` },
+    { t: "code", code: `books = [\n    {"title": "Dune", "pages": 412},\n    {"title": "Emma", "pages": 474},\n]\nprint(type(books), type(books[0]))\nprint(books[0]["title"])\nfor book in books:\n    print(book["title"], "has", book["pages"], "pages")`, run: true },
+    { t: "mistake", html: `<p>Using a key on a list:</p><pre class="code">books = [{"title": "Dune"}]\nprint(books["title"])\n# TypeError: list indices must be integers</pre><p><code>books</code> is the list, not the book. First pick a book with a number (<code>books[0]</code>) or a loop (<code>for book in books:</code>), then use the key on it: <code>book["title"]</code>.</p>` },
+  ]);
+  end("m07-l4", [
+    { t: "fun", html: `When a weather app asks the internet for the forecast, the answer arrives as <b>JSON</b>, which is exactly nested lists and dictionaries: <code>{"city": "Edinburgh", "days": [{"temp": 8}, {"temp": 11}]}</code>. Reading <code>data["days"][0]["temp"]</code> is how the app shows today's temperature.` },
+    { t: "predict", code: `team = {"name": "Owls", "players": ["Ana", "Ben", "Cy"]}\nprint(team["players"][1], len(team["players"]))`, answer: "Ben 3", explain: "team['players'] is the list ['Ana', 'Ben', 'Cy']. Index 1 of that list is Ben, and the list has 3 items." },
+  ]);
+  walk("m07-l4-e1", `<ol><li><code>total = 0</code>: an accumulator for pages.</li><li><code>for book in books:</code>: each <code>book</code> is one dictionary.</li><li><code>if book["available"]:</code>: the value is already True or False, so it can be the condition directly. Print the title if it's available.</li><li><code>total += book["pages"]</code>: this line is <b>outside</b> the if, so every book's pages count.</li><li>After the loop, print the total.</li></ol>`);
+  walk("m07-l4-e2", `<ol><li><code>by_city = {}</code>: keys will be cities, values will be lists of names.</li><li><code>city = p["city"]</code>: read this person's city.</li><li><code>if city not in by_city: by_city[city] = []</code>: the first time we see a city, give it an empty list.</li><li><code>by_city[city].append(p["name"])</code>: now the list definitely exists, so add the name.</li><li>This "group by" pattern is the counting pattern's big sister: instead of counting, we collect.</li></ol>`);
+  walk("m07-l4-e3", `<ol><li><code>best_name = None</code> and <code>best_avg = -1</code>: a "best so far" pair that any real average will beat.</li><li>For each student, <code>sum(s["grades"]) / len(s["grades"])</code> is their average.</li><li><code>if avg &gt; best_avg:</code> update <b>both</b> best variables together, so the name always matches the average.</li><li>Round only at the end, so comparisons use exact values.</li><li>Print with an f-string.</li></ol>`);
+
+  // l5 sets
+  before("m07-l5", [
+    { t: "text", html: `<h3>What makes sets special</h3><p>A set is a bag of <b>unique</b> items with <b>no order</b>. Put the same thing in twice and it's only there once. Because there's no order there are no positions either, so <code>my_set[0]</code> doesn't work.</p><p>Sets are brilliant at three things:</p><ol><li><b>Removing duplicates</b>: <code>set(["a", "b", "a"])</code> is <code>{"a", "b"}</code>.</li><li><b>Fast membership checks</b>: <code>x in my_set</code> is instant, even with millions of items. With a list, Python has to check items one by one.</li><li><b>Comparing groups</b>, like circles in a Venn diagram: <code>a &amp; b</code> (in both), <code>a | b</code> (in either), <code>a - b</code> (in a but not b).</li></ol>` },
+    { t: "code", code: `a = {"Tom", "Mei", "Raj"}\nb = {"Raj", "Kim", "Mei"}\nprint("both:", sorted(a & b))\nprint("either:", sorted(a | b))\nprint("only a:", sorted(a - b))\nseen = set()\nseen.add("x")\nseen.add("x")\nprint(seen, len(seen))`, run: true },
+    { t: "mistake", html: `<p>Making an empty set with curly brackets:</p><pre class="code">seen = {}\nseen.add(5)   # AttributeError: 'dict' has no attribute 'add'</pre><p><code>{}</code> is an empty <b>dictionary</b>, not a set. An empty set is written <code>set()</code>. (With items inside, <code>{1, 2}</code> is a set, which is a bit confusing at first.)</p>` },
+  ]);
+  end("m07-l5", [
+    { t: "fun", html: `"Followed by Mei and 3 others you know" on Instagram is a set intersection: your follows <code>&amp;</code> their followers. Spotify Blend finds songs you both love the same way. Websites count "unique visitors" by putting visitor IDs into a set.` },
+    { t: "predict", code: `a = {1, 2, 3, 4}\nb = {3, 4, 5}\nprint(sorted(a & b), sorted(a - b), len(a | b))`, answer: "[3, 4] [1, 2] 5", explain: "In both: 3 and 4. In a but not b: 1 and 2. In either: 1, 2, 3, 4, 5, which is 5 items. sorted() turns each set into an ordered list for printing." },
+  ]);
+  walk("m07-l5-e1", `<ol><li><code>set(visits)</code>: throws away duplicates, leaving each name once.</li><li><code>sorted(...)</code>: a set has no order, so sort it into a list to print it neatly (and the same way every time).</li><li>Store that list as <code>unique_visitors</code>.</li><li><code>len(unique_visitors)</code> is how many different people visited: 4.</li></ol>`);
+  hint("m07-l5-e1", `The shape: <code>unique_visitors = sorted(set(visits))</code>`);
+  walk("m07-l5-e2", `<ol><li><code>asha &amp; leo</code>: the intersection, friends in <b>both</b> sets: Mei and Raj.</li><li><code>asha - leo</code>: the difference, Asha's friends that are <b>not</b> in Leo's set.</li><li><code>asha | leo</code>: the union, everyone in <b>either</b>.</li><li><code>sorted(...)</code> turns each result into an ordered list for printing.</li></ol><p>Think of two overlapping circles: &amp; is the overlap, | is everything, - is one circle minus the overlap.</p>`);
+})();
+
+(function () {
+  const L = (id) => COURSE.modules.find(m => m.id === "m07").lessons.find(l => l.id === id);
+  const end = (id, blocks) => { const b = L(id).body; const i = b.map(x => x.t).lastIndexOf("quiz"); b.splice(i < 0 ? b.length : i, 0, ...blocks); };
+  end("m07-l2", [{ t: "tip", html: `Pick loop variable names that describe the data: <code>for item, qty in cart.items()</code> reads like English, while <code>for k, v in d.items()</code> makes you remember what k and v mean.` }]);
+  const more = {
+    "m07-l1": `<p>No counting positions: just ask for the label.</p>`,
+    "m07-l3": `<p>Once that one line clicks, you can count anything you like.</p>`,
+    "m07-l4": `<p>Take one bracket at a time and you'll never get lost.</p>`,
+    "m07-l5": `<p>Use a set whenever "unique" or "already seen?" appears in a problem.</p>`,
+  };
+  for (const [id, h] of Object.entries(more)) L(id).simpler += h;
+})();
+COURSE.modules.find(m => m.id === "m07").lessons.find(l => l.id === "m07-l3").simpler += `<p>Get, add one, store back.</p>`;

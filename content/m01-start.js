@@ -239,3 +239,77 @@ assert _output.strip().split("\\n") == ["Errors are friends", "2 + 2 = 4"], "Exp
     },
   ],
 });
+
+// ── Enrichment: extra explanation, real-life examples, common mistakes, walkthroughs ──
+(function () {
+  const m = COURSE.modules.find(x => x.id === "m01");
+  const L = (id) => m.lessons.find(l => l.id === id);
+  const E = (id) => m.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  // insert blocks just before the lesson's last quiz, so the quiz stays near the end
+  const add = (id, blocks) => { const b = L(id).body; let i = b.length; for (let j = b.length - 1; j >= 0; j--) if (b[j].t === "quiz") { i = j; break; } b.splice(i, 0, ...blocks); };
+  const simpler = (id, html) => { L(id).simpler += html; };
+  const walk = (id, html, ...hints) => { const e = E(id); e.explain += html; e.hints.push(...hints); };
+
+  // ── Lesson 1 ──
+  add("m01-l1", [
+    { t: "text", html: `<h3>Why learn to code at all?</h3><p>Coding isn't really about computers. It's about <b>breaking a big problem into small, clear steps</b>. That skill helps everywhere: planning a trip, organising a budget, even explaining something to a friend. The computer is just a very patient helper that does the steps for you, millions of times a second, without ever getting bored.</p><p>And the best part: you don't need to be "a maths person". You need curiosity and the willingness to try, check, and try again. That's all.</p>` },
+    { t: "predict", code: `print("Learning")\nprint("Python")\nprint("is fun")`, answer: "Learning\nPython\nis fun", explain: "Three print instructions, so three lines of output, in the same order as the code. Each print starts a fresh line." },
+    { t: "fun", html: `Instagram's servers are built with Python (using a tool called Django). Netflix and Spotify use Python to study what people watch and listen to, so they can recommend your next favourite show or song. Scientists even used Python to help put together the first ever photo of a black hole in 2019. The same <code>print</code> you just used is the first step on that road.` },
+    { t: "mistake", html: `<p>Typing code in a notes app or Word and pasting it in. Those apps turn straight quotes into curly “smart” quotes:</p><pre class="code">print(“Hello”)</pre><p>Python doesn't recognise curly quotes and gives a <code>SyntaxError: invalid character</code>. <b>Fix:</b> always type code straight into the editor, so you get plain quotes: <code>print("Hello")</code>.</p>` },
+  ]);
+  walk("m01-l1-e1", `<p><b>Line by line:</b> there's only one line! <code>print</code> is the instruction, the brackets hold what to show, and the quotes mark where the text starts and ends. Everything between the quotes, including the comma, the space and the exclamation mark, is printed exactly as you typed it.</p>`,
+    `It looks like: <code>print("...")</code> with the exact text inside the quotes.`);
+  walk("m01-l1-e2", `<p><b>Line by line:</b></p><ol><li><code>print("My name is Ananya")</code> shows the first sentence, then moves to a new line.</li><li><code>print("I am learning Python")</code> runs next, because Python always goes top to bottom, so it appears underneath.</li></ol><p>Two instructions, two lines of output. The order of your code is the order of what you see.</p>`,
+    `It looks like:<br><code>print("My name is ...")</code><br><code>print("I am learning Python")</code>`);
+
+  // ── Lesson 2 ──
+  add("m01-l2", [
+    { t: "analogy", html: `<code>print()</code> is like holding up a sign at the airport. Whatever you write on the sign, people see. If you write the words in quotes, they see those exact words. If you write a sum without quotes, Python works it out first and writes the answer on the sign.` },
+    { t: "text", html: `<h3>What Python does with each value, step by step</h3><p>Let's walk through <code>print("I am", 21, "years old")</code> slowly, like Python does:</p><ol><li>It sees <code>"I am"</code>. Quotes, so it's text. Keep it exactly as written.</li><li>It sees a comma. That means "another value is coming, put a space between them".</li><li>It sees <code>21</code>. No quotes, so it's a real number.</li><li>Another comma, another space, then the text <code>"years old"</code>.</li><li>Finally it shows everything on one line: <code>I am 21 years old</code>.</li></ol><p>Notice you never typed the spaces next to the commas. Python adds one space between values for you. That's why <code>print("Hi", "Hari")</code> shows <code>Hi Hari</code> with a space.</p>` },
+    { t: "code", code: `print("Score:", 10 + 5)\nprint("Lives:", 3)\nprint("Game", "over", "!")`, run: true },
+    { t: "predict", code: `print(2 * 3, "2 * 3")`, answer: "6 2 * 3", explain: "The first value has no quotes, so Python calculates 2 * 3 = 6. The second is in quotes, so it's text and is shown as-is. The comma puts a space between them." },
+    { t: "fun", html: `When a food delivery app shows <b>"Your total: £12.50"</b>, a program is doing exactly what you just did: printing some fixed text next to a value it calculated. And professional developers use <code>print</code> every day to peek inside their programs while hunting for bugs. It's called "print debugging", and even engineers at Google do it.` },
+    { t: "mistake", html: `<p>Forgetting the comma between values:</p><pre class="code">print("I am" 21)</pre><p>Python sees text and a number squashed together with nothing joining them, and gives a <code>SyntaxError</code> (it even suggests "Perhaps you forgot a comma?"). <b>Fix:</b> <code>print("I am", 21)</code>.</p>` },
+  ]);
+  simpler("m01-l2", `<p>Try this in your head: <code>print("cats", 2 + 2)</code>. "cats" has quotes, so it stays as the word. <code>2 + 2</code> has no quotes, so it becomes 4. The comma adds a space. Result: <b>cats 4</b>.</p>`);
+  walk("m01-l2-e1", `<p><b>Line by line:</b></p><ol><li><code>print("Shopping list:")</code> shows the title.</li><li><code>print()</code> has nothing inside, so it prints an empty line: the gap.</li><li><code>print("- apples")</code> and <code>print("- bread")</code> show the items. The dash is just text inside the quotes.</li></ol>`,
+    `It looks like four lines: <code>print("...")</code>, <code>print()</code>, <code>print("...")</code>, <code>print("...")</code>.`);
+  walk("m01-l2-e2", `<p><b>Line by line:</b> <code>"123 + 456 ="</code> is in quotes, so it's shown exactly as text. The comma adds a space. Then <code>123 + 456</code> has no quotes, so Python calculates it and shows 579. That's the trick: the same sum is text in one place and real maths in the other.</p>`,
+    `It looks like: <code>print("text part", calculation)</code>`);
+
+  // ── Lesson 3 ──
+  add("m01-l3", [
+    { t: "analogy", html: `Python reads your code like you follow a recipe: step 1, then step 2, then step 3. It never skips ahead to the dessert, and it never goes back unless you tell it to (you'll learn how with loops later).` },
+    { t: "text", html: `<h3>Running a program, line by line</h3><p>When you press Run, Python does this:</p><ol><li>Read line 1. Do it completely.</li><li>Only then read line 2. Do it completely.</li><li>Keep going until there are no lines left. Then the program ends.</li></ol><p>That's why the order of your lines decides the order of what happens. Programmers call this <b>sequence</b>, and it's the first of the three big ideas in all programming (the other two, decisions and repetition, come later in this course).</p><h3>What makes a good comment?</h3><p>A comment should explain <b>why</b>, not repeat <b>what</b>. Compare:</p><pre class="code"># print hello          (not useful: we can see that)\n# Greet the user before showing the menu   (useful: explains the plan)</pre><p>Comments are also a brilliant way to <b>plan</b>. Before writing any code, write your steps as comments, then fill in the code under each one. Lots of professional programmers start exactly like that.</p>` },
+    { t: "code", code: `# Step 1: greet the user\nprint("Welcome!")\n# Step 2: show today's tip\nprint("Tip: drink some water")\n# Step 3: say goodbye\nprint("See you tomorrow")`, run: true },
+    { t: "fun", html: `The code that landed Apollo 11 on the Moon in 1969 is public today, and it's full of comments written by the engineers, including some funny ones like <code># TEMPORARY, I HOPE HOPE HOPE</code>. Good comments help people understand code decades later.` },
+    { t: "mistake", html: `<p>Using a comment symbol from another language:</p><pre class="code">// this is my note\nprint("Hi")</pre><p>In Python, <code>//</code> means something else entirely (whole-number division), so this gives a <code>SyntaxError</code>. <b>Fix:</b> Python comments always start with <code>#</code>: <code># this is my note</code>.</p>` },
+  ]);
+  simpler("m01-l3", `<p>Picture it like a to-do list you tick off from the top: you can't tick item 3 before item 2. And anything with a <code>#</code> in front is like a sticky note on the list: helpful for you, but not a task to do.</p>`);
+  walk("m01-l3-e1", `<p><b>Line by line:</b> Python runs the first line first, so the line with "1. Boil water" must be at the top. Then "2. Add tea bag", "3. Pour water", and finally "4. Enjoy". Nothing else changes: same four print lines, just in the right sequence.</p>`,
+    `It looks like the same four <code>print(...)</code> lines, sorted by their number: 1, 2, 3, 4.`);
+  walk("m01-l3-e2", `<p><b>Line by line:</b> line 1 prints the welcome. Line 2 now starts with <code>#</code>, so Python skips the whole line and the password never appears. Line 3 prints Goodbye. The secret line is still in the file; it's just switched off.</p>`,
+    `Only the middle line changes. The other two lines stay exactly as they are.`,
+    `It looks like: <code># print("The secret password is banana123")</code>`);
+
+  // ── Lesson 4 ──
+  add("m01-l4", [
+    { t: "analogy", html: `An error message is like the warning light on a car's dashboard. It doesn't fix the car, but it tells you which part to look at, so you don't have to search the whole engine.` },
+    { t: "text", html: `<h3>Two kinds of error</h3><p><b>Syntax errors</b> happen <i>before</i> anything runs. Python reads your whole program first, and if the grammar is broken (a missing bracket or quote), it refuses to start at all. Nothing gets printed.</p><p><b>Runtime errors</b> happen <i>while</i> the program runs. Lines before the problem run normally, and then Python stops at the broken line. Run this and look closely: the first line prints, and then the error appears.</p>` },
+    { t: "code", code: `print("This line runs fine")\nprint(oops)\nprint("This line never runs")`, run: true, error: true },
+    { t: "steps", title: "A calm debugging routine", items: [
+      "Read the error type and the line number. Don't panic, just read.",
+      "Go to that line, and also look at the line just above it.",
+      "Compare it with a working example from the lesson. Spot the difference.",
+      "Change <b>one</b> thing, then run again. Changing many things at once makes it hard to know what fixed it.",
+    ]},
+    { t: "predict", code: `print("Total:", 5 + 5)\nprint("Total: 5 + 5")`, answer: "Total: 10\nTotal: 5 + 5", explain: "On the first line the sum is outside the quotes, so Python calculates 10. On the second line everything is inside the quotes, so it's just text and is printed exactly as written." },
+    { t: "fun", html: `Programmers have a famous trick called <b>rubber duck debugging</b>: you explain your code, line by line, out loud to a rubber duck (or a teddy, or your boyfriend). Very often you spot the bug halfway through explaining. It sounds silly, but it really works, and lots of professional developers keep a duck on their desk.` },
+    { t: "mistake", html: `<p>Forgetting to close a quote:</p><pre class="code">print("Hello)</pre><p>Python keeps reading, looking for the closing quote, and never finds it. You get <code>SyntaxError: unterminated string literal</code>. <b>Fix:</b> every opening quote needs a closing partner: <code>print("Hello")</code>.</p>` },
+  ]);
+  simpler("m01-l4", `<p>When you see red, take one breath and read the first word of the error. It's a clue, not a punishment.</p>`);
+  walk("m01-l4-e1", `<p>So the full fix is: line 2 becomes <code>print(...)</code> with a small p, and line 3 gets its <code>)</code> at the end.</p>`,
+    `It looks like three identical-shaped lines: <code>print("...")</code>, each with a small p and a closing bracket.`);
+  walk("m01-l4-e2", `<p><b>Line by line:</b> line 1 gets its closing quote, so it becomes <code>print("Errors are friends")</code>. On line 2, the text part goes in quotes and the real sum stays outside: <code>print("2 + 2 =", 2 + 2)</code>. Python prints the text, adds a space, then prints the result, 4.</p>`,
+    `It looks like: <code>print("text")</code> on line 1 and <code>print("text", sum)</code> on line 2.`);
+})();

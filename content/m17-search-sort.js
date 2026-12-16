@@ -1233,3 +1233,51 @@ for a, b in cases:
     },
   ],
 });
+
+// ── Enrichment: extra explanations, real-life context, common mistakes ──
+(function () {
+  const M = COURSE.modules.find(m => m.id === "m17");
+  const L = id => M.lessons.find(l => l.id === id);
+  const E = id => M.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  const add = (id, ...blocks) => { const b = L(id).body; let i = b.findIndex(x => x.t === "quiz"); if (i < 0) i = b.length; b.splice(i, 0, ...blocks); };
+  const walk = (id, html) => { E(id).explain += html; };
+
+  add("m17-l1",
+    { t: "mistake", html: `<p>Mixing two templates:</p><pre class="code">lo, hi = 0, len(nums)        # "half-open" style...\nwhile lo <= hi:               # ...with the "closed" loop\n    mid = (lo + hi) // 2\n    if nums[mid] == target:   # IndexError when mid == len(nums)</pre><p><b>Fix:</b> pick one style and keep it consistent. Closed: <code>hi = len(nums) - 1</code>, <code>while lo <= hi</code>, move with <code>mid ± 1</code>. Half-open: <code>hi = len(nums)</code>, <code>while lo < hi</code>, set <code>hi = mid</code>.</p>` },
+    { t: "fun", html: `<p>Binary search is in your pocket every day: phone contact lists, dictionary apps and the "seek" bar on video players all jump to the middle and narrow down. In 1946 it was first described; the first <i>bug-free</i> version wasn't published until 1962, so off-by-one errors here have tripped up experts for decades. You're in good company.</p>` },
+  );
+  walk("m17-l1-e2", `<p><b>Line by line:</b> the fixed version keeps the search range "closed": <code>hi</code> starts at the last index and the loop runs while <code>lo <= hi</code>, so a range with one item is still checked. If the middle is too small we move past it with <code>lo = mid + 1</code>; too big, <code>hi = mid - 1</code>. That ±1 makes the range shrink every round, so it can neither skip the target nor loop forever.</p>`);
+
+  add("m17-l2",
+    { t: "mistake", html: `<p>Stopping as soon as you find the target when the question asks for the <b>first</b> one:</p><pre class="code">if nums[mid] == target:\n    return mid      # might be the 3rd copy, not the 1st</pre><p><b>Fix:</b> when you find it, remember it (<code>ans = mid</code>) and keep searching left (<code>hi = mid - 1</code>). Or use the boundary template, which naturally lands on the first position where <code>nums[i] >= target</code>.</p>` },
+    { t: "fun", html: `<p>Python's <code>bisect</code> module is used in real systems for things like grading scales (which band does this score fall into?), time-series databases (find all events between 9:00 and 9:05), and keeping leaderboards sorted as new scores arrive.</p>` },
+  );
+  walk("m17-l2-e2", `<p><b>Line by line:</b> this is the half-open template: the answer can be anywhere from 0 to <code>len(nums)</code> (inserting at the very end is allowed), so <code>hi = len(nums)</code>. If the middle is smaller than the target, the answer is to the right: <code>lo = mid + 1</code>. Otherwise the middle itself might be the answer, so <code>hi = mid</code>. When <code>lo == hi</code>, that's the first position where target fits.</p>`);
+  walk("m17-l2-e4", `<p><b>Line by line:</b> for each range <code>(a, b)</code>, <code>bisect_left(nums, a)</code> finds the first index whose value is at least a, and <code>bisect_right(nums, b)</code> finds the first index whose value is bigger than b. Everything between those two indexes is inside the range, so the count is their difference. Each query costs O(log n) instead of scanning the whole list.</p>`);
+
+  add("m17-l3",
+    { t: "mistake", html: `<p>Comparing the middle with the wrong end in a rotated array:</p><pre class="code">if nums[mid] > nums[lo]:   # ambiguous when lo == mid</pre><p>Comparing with <code>nums[lo]</code> gets confusing on tiny ranges. <b>Fix:</b> compare with <code>nums[hi]</code>: if <code>nums[mid] > nums[hi]</code>, the "drop" (the smallest value) must be to the right of mid; otherwise it's at mid or to its left.</p>` },
+    { t: "fun", html: `<p>Rotated sorted arrays appear in circular buffers: the "last 24 hours" log in a server where new entries overwrite the oldest. Peak finding is used in signal processing, for example finding heartbeat peaks in a smartwatch's ECG data.</p>` },
+  );
+  walk("m17-l3-e3", `<p><b>Line by line:</b> the number of rotations equals the index of the smallest value. We binary search for it: if <code>nums[mid] > nums[hi]</code>, the list "drops" somewhere after mid, so the minimum is right of mid (<code>lo = mid + 1</code>). Otherwise the minimum is at mid or before it (<code>hi = mid</code>). When the range has one item, <code>lo</code> is the minimum's index. Each step halves the range: O(log n).</p>`);
+
+  add("m17-l4",
+    { t: "mistake", html: `<p>Searching over the wrong range of answers:</p><pre class="code">lo, hi = 0, max(piles)   # speed 0 means dividing by zero later!</pre><p><b>Fix:</b> choose <code>lo</code> as the smallest answer that could possibly make sense (speed 1, or the heaviest single package for shipping) and <code>hi</code> as one that surely works (the biggest pile, or the total weight). Also, integer "ceiling division" is <code>(p + k - 1) // k</code>; plain <code>p // k</code> rounds the wrong way.</p>` },
+    { t: "fun", html: `<p>"Binary search on the answer" is how delivery companies pick the smallest truck capacity that still meets a deadline, and how video apps choose the highest video quality your internet can handle without buffering: try a middle value, check if it works, and halve the range.</p>` },
+  );
+  walk("m17-l4-e2", `<p><b>Line by line:</b> <code>works(k)</code> answers a yes/no question: at speed k, does Hari finish within h hours? Each pile takes <code>(p + k - 1) // k</code> hours, which is "p divided by k, rounded up". The answer is somewhere from 1 to the biggest pile. If speed <code>mid</code> works, a slower speed might too, so <code>hi = mid</code>; if not, she must eat faster: <code>lo = mid + 1</code>. The search ends on the slowest speed that works.</p>`);
+  walk("m17-l4-e3", `<p><b>Line by line:</b> <code>days_needed(cap)</code> simulates loading the ship: add packages in order, and when the next one would exceed the capacity, start a new day. The capacity must be at least the heaviest package (<code>max</code>) and never needs to exceed the total (<code>sum</code>), which would ship everything in one day. Binary search finds the smallest capacity whose <code>days_needed</code> fits within <code>days</code>.</p>`);
+
+  add("m17-l5",
+    { t: "mistake", html: `<p>Thinking <code>nums.sort()</code> returns the sorted list:</p><pre class="code">nums = nums.sort()\nprint(nums)   # None!</pre><p><code>.sort()</code> sorts in place and returns <code>None</code>. <b>Fix:</b> either call <code>nums.sort()</code> on its own line, or use <code>sorted(nums)</code>, which returns a new list. For sorting by several things (score high-to-low, then name A-Z), use a key tuple: <code>sorted(students, key=lambda s: (-s[1], s[0]))</code>.</p>` },
+    { t: "fun", html: `<p>Sorting is one of the most-run algorithms on Earth. Amazon sorts products by price, Spotify sorts playlists, Excel sorts your columns. Python's <code>sorted()</code> uses Timsort, invented by Tim Peters in 2002 and now also used by Java and Android. Counting sort is how a cash machine might sort coins: just count how many of each value there are.</p>` },
+  );
+
+  add("m17-l6",
+    { t: "text", html: `<h3>The sort-first trick</h3><p>Almost every interval problem becomes easy after one line: <b>sort the intervals by their start</b>. Once sorted, any interval that overlaps the current one must come right after it, so you only ever compare neighbours. That's why interval solutions are usually O(n log n): the sort, plus one linear pass.</p><p>Worked example, merging <code>[[1,3], [8,10], [2,6]]</code>: sorted it's <code>[[1,3], [2,6], [8,10]]</code>. [2,6] starts before [1,3] ends (2 ≤ 3), so they merge into [1,6]. [8,10] starts after 6, so it's separate. Answer: <code>[[1,6], [8,10]]</code>.</p><p>Two intervals <code>[a, b]</code> and <code>[c, d]</code> overlap exactly when <code>max(a, c) <= min(b, d)</code>: the later start comes no later than the earlier end. Keep that formula handy; it shows up in every lesson exercise.</p>` },
+    { t: "mistake", html: `<p>Forgetting to sort, or sorting by the end when you meant the start:</p><pre class="code">for s, e in intervals:      # unsorted: [8,10] might come before [1,3]\n    ...</pre><p><b>Fix:</b> <code>intervals.sort(key=lambda x: x[0])</code> before merging. (For "fewest removals" and activity selection, sorting by <b>end</b> is the right choice, so always ask which one the problem needs.)</p>` },
+    { t: "fun", html: `<p>Google Calendar uses interval logic to show when you're free and to warn about double-booking. "Minimum meeting rooms" is a real problem for office-booking software, and airports solve the same problem to assign gates to flights.</p>` },
+  );
+  L("m17-l6").simpler += `<p>Picture appointments written on strips of paper. Lay them out in order of start time. Now walk along: if the next strip starts before the current one ends, tape them together. If not, start a new pile. That's merging intervals.</p>`;
+  walk("m17-l6-e4", `<p><b>Line by line:</b> both lists are already sorted and have no overlaps inside themselves. <code>i</code> and <code>j</code> point at the current interval of each. The overlap of two intervals is from the later start (<code>max</code>) to the earlier end (<code>min</code>); if <code>lo <= hi</code> it's real, so we save it. Then we move past whichever interval ends first, since it can't overlap anything further on.</p>`);
+})();

@@ -581,3 +581,115 @@ for n in [6, 1, 27, 7]:
     },
   ],
 });
+
+// ── Enrichment: deeper explanations, real-life uses, common mistakes, walkthroughs ──
+(function () {
+  const mod = COURSE.modules.find(m => m.id === "m05");
+  const L = (id) => mod.lessons.find(l => l.id === id);
+  const E = (id) => mod.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  const before = (id, blocks) => { const b = L(id).body; const i = b.findIndex(x => x.t === "predict" || x.t === "quiz"); b.splice(i < 0 ? b.length : i, 0, ...blocks); };
+  const end = (id, blocks) => { const b = L(id).body; const i = b.map(x => x.t).lastIndexOf("quiz"); b.splice(i < 0 ? b.length : i, 0, ...blocks); };
+  const walk = (id, html) => { E(id).explain = html; };
+  const hint = (id, h) => { E(id).hints.push(h); };
+
+  // l1 while loops
+  before("m05-l1", [
+    { t: "text", html: `<h3>Slow motion: what Python really does</h3><p>Let's watch a tiny loop frame by frame, the way Python sees it:</p>` },
+    { t: "code", code: `tries = 0\nwhile tries < 3:\n    print("Attempt", tries + 1)\n    tries += 1\nprint("Done")`, run: true },
+    { t: "steps", title: "Frame by frame", items: [
+      "<code>tries = 0</code>: the box <b>tries</b> holds 0.",
+      "Python reaches <code>while tries &lt; 3:</code> and asks: is 0 less than 3? <b>Yes</b>, so it goes inside.",
+      "It prints <code>Attempt 1</code>, then <code>tries += 1</code> makes tries 1.",
+      "It jumps <b>back up</b> to the <code>while</code> line and asks again: is 1 less than 3? Yes. Prints Attempt 2, tries becomes 2.",
+      "Again: 2 &lt; 3? Yes. Prints Attempt 3, tries becomes 3.",
+      "Again: 3 &lt; 3? <b>No.</b> Python skips the indented block and carries on with <code>print(\"Done\")</code>.",
+    ]},
+    { t: "text", html: `<p>Notice the rhythm: <b>check, do, change, check, do, change...</b> A <code>while</code> loop always needs three ingredients:</p><ol><li>A variable that starts with a value (<code>tries = 0</code>).</li><li>A condition that uses it (<code>tries &lt; 3</code>).</li><li>A line inside the loop that <b>changes</b> it (<code>tries += 1</code>), so the condition can eventually become False.</li></ol><p>Forget the third ingredient and the condition stays True forever. That's an <b>infinite loop</b>, and this site will stop it after 10 seconds.</p><p>Use <code>while</code> when you <i>don't know in advance</i> how many rounds you need: "keep asking until they type the right password", "keep doubling until we pass 1000".</p>` },
+    { t: "mistake", html: `<p>Forgetting to change the loop variable:</p><pre class="code">count = 1\nwhile count &lt;= 3:\n    print(count)</pre><p><code>count</code> stays 1 forever, so <code>1 &lt;= 3</code> is always True and it prints 1 endlessly. The fix is one line inside the loop: <code>count += 1</code>. Whenever a while loop "freezes", look for the missing update first.</p>` },
+  ]);
+  end("m05-l1", [
+    { t: "fun", html: `Every video game is one giant <code>while</code> loop called the <b>game loop</b>: <i>while the game is running</i>, read the controller, move the characters, draw the screen. It runs about 60 times per second. When you press "Quit", the condition becomes False and the loop ends. Your phone's "retry until connected" when Wi-Fi drops is a while loop too.` },
+    { t: "predict", code: `n = 10\nwhile n > 1:\n    n = n // 2\n    print(n)`, answer: "5\n2\n1", explain: "10 // 2 = 5 (print 5). 5 > 1, so 5 // 2 = 2 (print 2). 2 > 1, so 2 // 2 = 1 (print 1). Now 1 > 1 is False, so the loop stops. Notice the print comes AFTER the change, so 10 itself is never printed." },
+  ]);
+
+  // l2 for loops
+  before("m05-l2", [
+    { t: "text", html: `<h3>for vs while: which one?</h3><p>Both repeat code, but they shine in different situations:</p><ul><li><b>for</b>: you have a collection (a word, a list, a range of numbers) and want to visit each item once. Python handles the counting for you, so there's no update line to forget.</li><li><b>while</b>: you repeat until something happens, and you can't know how many rounds that takes.</li></ul><p>Let's slow down <code>for i in range(1, 4):</code>. Python first builds the sequence 1, 2, 3 (it stops <i>before</i> 4). Then it puts 1 into <code>i</code> and runs the block, puts 2 into <code>i</code> and runs the block, puts 3 into <code>i</code> and runs the block. Then it's done. You never write <code>i += 1</code>; the for loop moves to the next item automatically.</p>` },
+    { t: "code", code: `for i in range(1, 4):\n    print("Round", i, "- i squared is", i * i)\nprint("The loop is over")`, run: true },
+    { t: "mistake", html: `<p>The off-by-one surprise. You want 1 to 10, so you write:</p><pre class="code">for n in range(1, 10):\n    print(n)</pre><p>This prints 1 to <b>9</b>, because <code>range</code> stops <i>just before</i> the stop number. Fix: <code>range(1, 11)</code>. Quick memory trick: "range(start, stop) includes start, excludes stop". The number of values is <code>stop - start</code>.</p>` },
+  ]);
+  end("m05-l2", [
+    { t: "fun", html: `When Spotify plays a playlist, it's essentially <code>for song in playlist: play(song)</code>. When Instagram builds your feed, it loops <code>for post in posts</code> and draws each one. Any time an app does "the same thing to every item", there's a for loop behind it.` },
+    { t: "predict", code: `for i in range(10, 0, -3):\n    print(i)`, answer: "10\n7\n4\n1", explain: "Start at 10 and step by -3: 10, 7, 4, 1. The next would be -2, but the stop is 0 and we're counting down, so range stops before going past 0." },
+  ]);
+
+  // l3 accumulators
+  before("m05-l3", [
+    { t: "text", html: `<h3>The before / inside / after rule</h3><p>Every accumulator lives in three places, and once you see this you'll spot it everywhere:</p><ol><li><b>Before</b> the loop: create it with a starting value. <code>total = 0</code> for adding, <code>count = 0</code> for counting, the first item for a running maximum.</li><li><b>Inside</b> the loop: update it with each item. <code>total += n</code>.</li><li><b>After</b> the loop (not indented): use the final answer. <code>print(total)</code>.</li></ol><p>Walk through adding <code>[3, 5, 2]</code>: total starts at 0. Round 1: 0 + 3 = 3. Round 2: 3 + 5 = 8. Round 3: 8 + 2 = 10. After the loop we print 10. The variable "remembers" the running result between rounds, which is the whole trick.</p><p>When you're stuck on a problem that asks "how many...?", "what's the total...?" or "what's the biggest...?", your first thought should be: <i>I need an accumulator.</i></p>` },
+    { t: "code", code: `prices = [3, 5, 2]\ntotal = 0                 # before\nfor p in prices:\n    total += p            # inside\n    print("running total:", total)\nprint("final:", total)    # after`, run: true },
+    { t: "mistake", html: `<p>Resetting the accumulator inside the loop:</p><pre class="code">for n in [3, 5, 2]:\n    total = 0\n    total += n\nprint(total)   # prints 2!</pre><p>Every round wipes total back to 0, so only the last number survives. The starting value must go <b>before</b> the loop, not inside it.</p>` },
+  ]);
+  end("m05-l3", [
+    { t: "fun", html: `Your banking app's "You spent 214 pounds this month" is an accumulator adding every transaction. A fitness watch counting steps, YouTube counting views, and Uber finding the highest-rated nearby driver are all the same three-step pattern you just learned.` },
+    { t: "predict", code: `count = 0\nfor ch in "hello world":\n    if ch == "o":\n        count += 1\nprint(count)`, answer: "2", explain: "The loop visits every character. Only the 'o' in hello and the 'o' in world match, so count goes 0 → 1 → 2. The print is after the loop, so we see just the final 2." },
+  ]);
+
+  // l4 break and continue
+  before("m05-l4", [
+    { t: "text", html: `<h3>Two different exits</h3><p>Both words only make sense <i>inside</i> a loop, and they do very different things:</p><ul><li><b>break</b> leaves the loop completely. Python jumps to the first line <i>after</i> the loop.</li><li><b>continue</b> skips the rest of <i>this round</i> only. Python jumps back to the top of the loop and starts the next round.</li></ul><p>Picture eating a box of chocolates. <code>continue</code> is "this one's coconut, skip it and take the next". <code>break</code> is "I found the caramel one I wanted, close the box". Walk through this loop:</p>` },
+    { t: "code", code: `for n in [4, -1, 7, 0, 9]:\n    if n < 0:\n        continue        # skip negatives\n    if n == 0:\n        break           # stop completely at 0\n    print("got", n)\nprint("after the loop")`, run: true },
+    { t: "text", html: `<p>4 is printed. -1 hits <code>continue</code>, so its print is skipped. 7 is printed. 0 hits <code>break</code>, so the loop ends immediately and 9 is <b>never even looked at</b>. Then "after the loop" runs.</p><p><code>break</code> is perfect for searching: once you've found what you want, there's no point checking the rest. It's also how you escape a <code>while True:</code> loop.</p>` },
+    { t: "mistake", html: `<p>Writing code after <code>break</code> in the same block:</p><pre class="code">for n in range(5):\n    if n == 2:\n        break\n        print("found 2")   # never runs</pre><p><code>break</code> leaves instantly, so anything below it in that block is dead code. Do the work first, then break: put the <code>print</code> <b>above</b> the <code>break</code>.</p>` },
+  ]);
+  end("m05-l4", [
+    { t: "fun", html: `A music app's "play the first song by this artist" scans your library and <b>breaks</b> as soon as it finds one, which is why it's instant even with 10,000 songs. Email spam filters <b>continue</b> past messages they've already checked. Games use <code>while True</code> with a <code>break</code> when you press quit.` },
+    { t: "predict", code: `for n in range(1, 8):\n    if n % 3 == 0:\n        continue\n    if n == 7:\n        break\n    print(n)`, answer: "1\n2\n4\n5", explain: "1 and 2 are printed. 3 is divisible by 3, so continue skips it. 4 and 5 are printed. 6 is skipped. At 7, break ends the loop before printing." },
+  ]);
+  L("m05-l4").simpler += `<p>Another way to remember: <b>continue</b> means "next please!" and <b>break</b> means "I'm done here". Both can only be used inside a loop. They usually sit inside an <code>if</code>, because you only want to skip or stop when something specific happens.</p>`;
+
+  // l5 nested loops
+  before("m05-l5", [
+    { t: "text", html: `<h3>Counting the rounds</h3><p>The key fact about nested loops: <b>the inner loop runs completely, from start to finish, for every single round of the outer loop.</b> If the outer loop runs 2 times and the inner loop runs 3 times, the inner block runs 2 × 3 = 6 times.</p><p>Think of a clock: the minute hand (inner loop) goes all the way round 60 times for each single step of the hour hand (outer loop). Let's print every (row, column) pair so you can see the order:</p>` },
+    { t: "code", code: `for row in range(2):\n    for col in range(3):\n        print("row", row, "col", col)\n    print("--- end of row", row)`, run: true },
+    { t: "text", html: `<p>See how <code>col</code> goes 0, 1, 2 while <code>row</code> stays 0, then <code>col</code> starts again at 0 when <code>row</code> becomes 1? The "end of row" line is indented under the outer loop only, so it runs once per row. Indentation decides which loop a line belongs to, so read it carefully.</p>` },
+    { t: "mistake", html: `<p>Forgetting the line break after a row printed with <code>end=""</code>:</p><pre class="code">for r in range(2):\n    for c in range(3):\n        print("*", end="")\n# everything ends up on one line: ******</pre><p><code>end=""</code> stops <code>print</code> from moving to a new line. After the inner loop finishes a row, add an empty <code>print()</code> indented under the <b>outer</b> loop to start the next line.</p>` },
+  ]);
+  end("m05-l5", [
+    { t: "fun", html: `A photo is a grid of pixels. When Instagram applies a filter, it runs a nested loop: <i>for each row of pixels, for each pixel in that row</i>, change its colour. A 12-megapixel photo means the inner block runs 12 million times, in a fraction of a second. Chess and tic-tac-toe programs walk their boards the same way.` },
+    { t: "predict", code: `for i in range(2):\n    for j in range(3):\n        print(i, j)`, answer: "0 0\n0 1\n0 2\n1 0\n1 1\n1 2", explain: "For i = 0 the inner loop runs fully: j = 0, 1, 2. Then i becomes 1 and the inner loop starts again from 0. That's 2 × 3 = 6 lines." },
+  ]);
+
+  // l6 tracing
+  before("m05-l6", [
+    { t: "text", html: `<h3>Let the computer trace for you</h3><p>Tracing on paper builds your brain. When a loop is long, there's a shortcut real developers use every day: put a <code>print</code> inside the loop that shows every variable on every round. It's like turning on the lights in a dark room.</p>` },
+    { t: "code", code: `x = 2\ny = 0\nfor i in range(3):\n    y = y + x\n    x = x * 2\n    print("after round", i, "-> x =", x, "y =", y)`, run: true },
+    { t: "text", html: `<p>Each printed line is one row of your trace table. Compare it with what you wrote on paper: the first row where they differ is exactly where your understanding (or the code) went wrong. When the bug is fixed, delete the debug prints.</p><p>Two golden rules of tracing: go <b>one line at a time</b>, and when a variable changes, <b>cross out the old value</b> so you only ever use the current one.</p>` },
+    { t: "mistake", html: `<p>Using an old value after it changed. Trace this carefully:</p><pre class="code">x = 1\ny = 2\nx = y\ny = x\nprint(x, y)</pre><p>Many people expect <code>2 1</code> (a swap). But by the time <code>y = x</code> runs, x is <b>already 2</b>, so it prints <code>2 2</code>. Always use the value a variable has <i>right now</i>, not what it had at the start. (Python's real swap is <code>x, y = y, x</code>.)</p>` },
+    { t: "fun", html: `In 1999 NASA lost the 125-million-dollar Mars Climate Orbiter because one piece of software used pounds and another used newtons. A careful trace of the values passing between them would have caught it. Tracing isn't just homework; it's how real bugs are found.` },
+  ]);
+
+  // Exercise walkthroughs and extra hints
+  walk("m05-l1-e1", `<ol><li><code>n = 1</code>: start the counter at 1, because the first number to print is 1.</li><li><code>while n &lt;= 10:</code>: keep going as long as n hasn't passed 10. Using <code>&lt;=</code> (not <code>&lt;</code>) makes sure 10 itself is printed.</li><li><code>print(n)</code>: show the current number.</li><li><code>n += 1</code>: move to the next number. Without this, n would stay 1 and the loop would never end.</li></ol><p>After printing 10, n becomes 11, the condition is False, and the loop stops.</p>`);
+  walk("m05-l1-e2", `<ol><li><code>start = int(input())</code>: read the number. <code>input()</code> gives text, so <code>int()</code> turns it into a number we can compare and subtract from.</li><li><code>while start &gt; 0:</code>: keep going while there's still something to count.</li><li><code>print(start)</code> then <code>start -= 1</code>: show the number, then count down by one.</li><li><code>print("Liftoff!")</code> is <b>not indented</b>, so it runs once, after the loop is finished.</li></ol>`);
+  walk("m05-l2-e1", `<ol><li><code>range(2, 21, 2)</code> means: start at 2, go up in steps of 2, stop before 21. That gives 2, 4, 6, ... 20.</li><li><code>for n in ...</code> puts each of those numbers into <code>n</code> one by one.</li><li><code>print(n)</code> shows each one on its own line.</li></ol><p>The stop is 21 (not 20) because range stops <i>before</i> the stop value, and we want 20 included.</p>`);
+  walk("m05-l2-e2", `<ol><li><code>n = int(input())</code>: read which table to print, as a number.</li><li><code>for i in range(1, 11):</code>: i goes 1, 2, ... 10 (11 is the stop, so it isn't included).</li><li><code>print(f"{n} x {i} = {n * i}")</code>: the f-string puts the current values into the text, and <code>n * i</code> is calculated fresh each round.</li></ol><p>The loop does the repeating; you only describe one line of the table.</p>`);
+  walk("m05-l2-e3", `<ol><li><code>num = 1</code>: a counter for the line numbers, starting at 1.</li><li><code>for letter in word:</code>: a for loop over a string visits each character in order.</li><li><code>print(num, letter)</code>: the comma prints both with a space between.</li><li><code>num += 1</code>: get ready for the next line's number.</li></ol><p>(Later you'll meet <code>enumerate</code>, which does the counting for you.)</p>`);
+  walk("m05-l3-e1", `<ol><li><code>n = int(input())</code>: how far to add up to.</li><li><code>total = 0</code>: the accumulator, created <b>before</b> the loop.</li><li><code>for i in range(1, n + 1):</code>: i goes 1, 2, ... n. We need <code>n + 1</code> as the stop so n itself is included.</li><li><code>total += i</code>: add each number to the running total.</li><li><code>print(total)</code> after the loop: for 10 that's 1+2+...+10 = 55.</li></ol>`);
+  walk("m05-l3-e2", `<ol><li><code>count = 0</code>: before the loop, we've seen no a's yet.</li><li><code>for ch in text:</code>: visit every character, including spaces.</li><li><code>if ch == "a":</code>: only act on the letter a.</li><li><code>count += 1</code>: inside the if, so it only counts matches.</li><li><code>print(count)</code> after the loop shows the final count.</li></ol><p>This is the accumulator pattern with a condition: "count the items that match".</p>`);
+  walk("m05-l3-e3", `<ol><li><code>total = 0</code> and <code>highest = 0</code>: two accumulators at once.</li><li><code>for i in range(5):</code> repeats 5 times, once per score.</li><li><code>score = int(input())</code>: read one score each round.</li><li><code>total += score</code>: build up the sum for the average.</li><li><code>if i == 0 or score &gt; highest:</code>: on the first round always take the score (so negative scores would work too); after that, replace highest only when we see something bigger.</li><li>After the loop, print highest and <code>total / 5</code>.</li></ol>`);
+  walk("m05-l4-e1", `<ol><li><code>for n in range(1, 16):</code>: visit 1 to 15.</li><li><code>if n % 2 == 1:</code>: the remainder after dividing by 2 is 1 for odd numbers.</li><li><code>continue</code>: skip the rest of this round, so odd numbers never reach the print.</li><li><code>print(n)</code>: only even numbers get here.</li></ol><p>You could write it without continue (<code>if n % 2 == 0: print(n)</code>), but this exercise practises continue's "skip this one" idea.</p>`);
+  walk("m05-l4-e2", `<ol><li><code>secret = 7</code> and <code>guesses = 0</code>: the answer, and a counter.</li><li><code>while True:</code>: we don't know how many guesses it'll take, so loop "forever" and leave with break.</li><li><code>guess = int(input())</code> then <code>guesses += 1</code>: read a guess and count it.</li><li><code>if guess == secret:</code> print the message and <code>break</code> out of the loop.</li><li><code>elif guess &lt; secret:</code> "Too low", <code>else:</code> "Too high". The loop then goes round for another guess.</li></ol>`);
+  walk("m05-l4-e3", `<ol><li><code>for n in range(101, 1000):</code>: check numbers bigger than 100, in order.</li><li><code>if n % 7 == 0 and n % 11 == 0:</code>: divisible by both means both remainders are 0.</li><li><code>answer = n</code> then <code>break</code>: we want the <i>first</i> one, so save it and stop searching immediately.</li><li><code>print(answer)</code> after the loop. The answer is 154 (= 7 × 11 × 2).</li></ol>`);
+  walk("m05-l5-e1", `<ol><li><code>n = int(input())</code>: the size of the square.</li><li><code>for r in range(n):</code>: one round per row, n rows.</li><li><code>print("*" * n)</code>: multiplying a string repeats it, so <code>"*" * 3</code> is <code>***</code>. Each row is n stars.</li></ol><p>That's a square: n rows, each n wide. The "inner loop" here is hidden inside <code>"*" * n</code>.</p>`);
+  hint("m05-l5-e1", `The shape: <code>for r in range(n):</code> and inside it <code>print("*" * n)</code>`);
+  walk("m05-l5-e2", `<ol><li><code>n = int(input())</code>: how tall the triangle is.</li><li><code>range(n, 0, -1)</code>: counts <b>down</b> from n to 1 (it stops before 0). For 4: 4, 3, 2, 1.</li><li><code>print("*" * r)</code>: each row has r stars, so the rows shrink: ****, ***, **, *.</li></ol><p>The trick is letting the loop variable itself be the row length.</p>`);
+  hint("m05-l5-e2", `The shape: <code>for r in range(n, 0, -1):</code> then <code>print("*" * r)</code>`);
+  walk("m05-l5-e3", `<ol><li>Outer loop <code>for r in range(1, n + 1):</code>: one round per row.</li><li><code>line = ""</code>: start each row as empty text.</li><li>Inner loop <code>for c in range(1, n + 1):</code>: one round per column, adding <code>str(r * c) + " "</code>. We need <code>str()</code> because you can't add a number to text.</li><li><code>print(line.strip())</code>: after the inner loop, print the row. <code>strip()</code> removes the extra space at the end.</li></ol>`);
+  walk("m05-l6-e2", `<ol><li><code>reversed_word = ""</code>: start with empty text.</li><li><code>for ch in word:</code>: visit the letters in normal order: p, y, t...</li><li><code>reversed_word = ch + reversed_word</code>: put each new letter in <b>front</b>. Trace it: "p", then "yp", then "typ", then "htyp"... until "nohtyp".</li><li><code>print(reversed_word)</code> after the loop.</li></ol><p>Adding to the front instead of the back is what flips the order.</p>`);
+  walk("m05-l6-e3", `<ol><li><code>n = int(input())</code> and <code>steps = 0</code>.</li><li><code>while n != 1:</code>: we don't know how many steps it takes, so while is the right loop.</li><li><code>if n % 2 == 0:</code> halve it with <code>n // 2</code> (whole-number division keeps it an int); <code>else:</code> set it to <code>3 * n + 1</code>.</li><li><code>steps += 1</code>: count every change, outside the if/else so both branches are counted.</li><li>Print steps after the loop. For 6: 6, 3, 10, 5, 16, 8, 4, 2, 1 is 8 steps.</li></ol>`);
+})();
+
+(function () {
+  const L = (id) => COURSE.modules.find(m => m.id === "m05").lessons.find(l => l.id === id);
+  L("m05-l3").simpler += `<p>Before, inside, after. That's the whole pattern, every time.</p>`;
+})();

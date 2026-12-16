@@ -1039,3 +1039,63 @@ for g in grids:
     },
   ],
 });
+
+// ── Enrichment: extra explanations, real-life context, common mistakes ──
+(function () {
+  const M = COURSE.modules.find(m => m.id === "m15");
+  const L = id => M.lessons.find(l => l.id === id);
+  const E = id => M.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  const add = (id, ...blocks) => { const b = L(id).body; let i = b.findIndex(x => x.t === "quiz"); if (i < 0) i = b.length; b.splice(i, 0, ...blocks); };
+  const walk = (id, html) => { E(id).explain += html; };
+
+  // ── l1: pattern mindset ──
+  add("m15-l1",
+    { t: "mistake", html: `<p>Jumping straight into code. It feels productive, but without a plan you end up patching bug after bug. A typical sign is writing a double loop for "is there a duplicate?":</p><pre class="code">for i in range(len(nums)):\n    for j in range(len(nums)):\n        if i != j and nums[i] == nums[j]:\n            return True</pre><p>It works, but it's O(n²), and the word "seen" in your own head ("have I <i>seen</i> this before?") was shouting <b>use a set</b>. <b>Fix:</b> spend one minute matching the problem to a pattern from the table before typing.</p>` },
+    { t: "fun", html: `<p>Engineers at Google, Amazon and Netflix use these exact patterns daily. "Have I seen this before?" with a set is how Gmail spots duplicate emails and how Spotify avoids playing the same song twice in a shuffle. Recognising the pattern quickly is also what turns a 45-minute interview into a relaxed conversation.</p>` },
+  );
+  walk("m15-l1-e1", `<p><b>Line by line:</b> <code>seen = set()</code> is our memory. For each <code>x</code>, <code>if x in seen</code> asks a set question that takes O(1) time, so the whole function is O(n). If we find it, there's a duplicate: <code>return True</code> right away. Otherwise we remember it with <code>seen.add(x)</code>. If the loop finishes, nothing repeated, so <code>return False</code>.</p>`);
+  walk("m15-l1-e2", `<p><b>Line by line:</b> the correct version checks <code>if x in seen</code> <i>before</i> adding <code>x</code>. That order matters: the first value that is already in the set is the first one to appear a second time, so we return it immediately. Only after the check do we <code>seen.add(x)</code>. If nothing repeats, the loop ends and we return <code>None</code>.</p>`);
+
+  // ── l2: Big-O ──
+  add("m15-l2",
+    { t: "mistake", html: `<p>Thinking "one loop = O(n)" without looking inside the loop:</p><pre class="code">for x in nums:\n    if x in other_list:   # 'in' on a LIST walks the whole list\n        ...</pre><p>That hidden <code>in</code> is itself a loop, so this is O(n × m). <b>Fix:</b> turn <code>other_list</code> into a set first (<code>other = set(other_list)</code>); then <code>in</code> is O(1) and the whole thing is O(n + m). Always ask what each line costs, not just how many loops you can see.</p>` },
+    { t: "fun", html: `<p>Big-O decides whether an app feels instant or broken. Instagram has billions of photos: an O(n²) feed algorithm would never finish, but an O(n log n) one runs in a blink. When companies say they "scaled" their system, they mostly mean they replaced slow-growing-steps code with faster patterns like the ones in this module.</p>` },
+  );
+  walk("m15-l2-e1", `<p><b>Line by line:</b> <code>steps = 0</code> counts how many times we halve. <code>while n > 1</code> keeps going until only one item is "left". <code>n //= 2</code> cuts the number in half (whole-number division), and <code>steps += 1</code> records that halving. For 16 the values go 16 → 8 → 4 → 2 → 1, which is 4 steps, matching log₂ 16 = 4. That's why halving loops are O(log n).</p>`);
+  walk("m15-l2-e2", `<p><b>Line by line:</b> the outer loop picks the first item of the pair by index <code>i</code>. The inner loop starts at <code>i + 1</code>, so it only looks <i>later</i> in the list. That one detail avoids pairing an item with itself and avoids listing both (a, b) and (b, a). Each pair is appended as a tuple, and the list of pairs is returned. Pairs grow like n²/2, so this is O(n²), which is fine because we must output every pair.</p>`);
+
+  // ── l3: arrays & strings ──
+  add("m15-l3",
+    { t: "mistake", html: `<p>Building a long string with <code>+=</code> inside a loop:</p><pre class="code">result = ""\nfor w in words:\n    result += w + " "</pre><p>Strings can't be changed, so every <code>+=</code> creates a brand-new string and copies everything so far: that can become O(n²) for big inputs. <b>Fix:</b> collect pieces in a list and join once: <code>" ".join(words)</code>. Another classic: <code>nums.insert(0, x)</code> inside a loop shifts the whole list every time; use <code>collections.deque</code> with <code>appendleft</code> instead.</p>` },
+    { t: "fun", html: `<p>Your phone's photo gallery is a giant array of pixels: grabbing pixel number 3,000,000 is instant because of O(1) indexing. Text editors like VS Code use special structures so that typing in the middle of a huge file doesn't shift millions of characters every keystroke, which is exactly the "insert at the front is O(n)" problem you just learned.</p>` },
+  );
+  walk("m15-l3-e1", `<p><b>Line by line:</b> <code>left</code> starts at the first index and <code>right</code> at the last. While they haven't met, we swap the two ends in one line with tuple unpacking: <code>a[left], a[right] = a[right], a[left]</code>. Then both pointers step towards the middle. When they meet or cross, every pair has been swapped. No new list is made, so the memory used is O(1).</p>`);
+  walk("m15-l3-e3", `<p><b>Line by line:</b> <code>seen</code> (a set) answers "have I kept this already?" in O(1), while <code>result</code> (a list) keeps the original order. For each <code>x</code>, if it's new we add it to both. Duplicates are skipped. Using a set for the check is what makes it O(n) instead of the O(n²) of checking <code>x not in result</code> on a list.</p>`);
+
+  // ── l4: hashing ──
+  add("m15-l4",
+    { t: "mistake", html: `<p>Using a list as the "memory" instead of a set or dictionary:</p><pre class="code">seen = []\nif target - x in seen:   # O(n) search every time!</pre><p>The code looks identical to the fast version but secretly does a full scan each time. <b>Fix:</b> use <code>seen = {}</code> (when you need to remember an index or count) or <code>seen = set()</code> (when you only need "yes/no"). Another trap: lists can't be dictionary keys, so to group anagrams use a string or tuple key like <code>"".join(sorted(w))</code>.</p>` },
+    { t: "fun", html: `<p>Hash maps are probably the most used data structure in industry. Python's own variables live in dictionaries. Caches like Redis (used by Twitter/X and GitHub) are giant hash maps. When you type a username on Instagram and it instantly says "taken", that's a hash lookup.</p>` },
+  );
+  walk("m15-l4-e1", `<p><b>Line by line:</b> <code>seen</code> maps a value to its index. For each <code>x</code> we compute the partner <code>target - x</code>. If that partner is already a key, we found the pair and return <code>[seen[target - x], i]</code>: the earlier index first. Otherwise store <code>seen[x] = i</code>. Check first, store second, so a number is never paired with itself. One pass: O(n).</p>`);
+  walk("m15-l4-e2", `<p><b>Line by line:</b> words that are anagrams have the same letters, so sorting the letters gives them the same <b>key</b>: "eat", "tea" and "ate" all become "aet". <code>groups.setdefault(key, [])</code> returns the list for that key, creating an empty one the first time, and <code>.append(w)</code> drops the word in. Finally <code>list(groups.values())</code> returns just the groups.</p>`);
+  walk("m15-l4-e4", `<p><b>Line by line:</b> the first loop counts every character with <code>counts.get(ch, 0) + 1</code>. The second loop uses <code>enumerate</code> because the task wants the <b>index</b>, not the character. The first index whose character has count 1 is returned. If none, we return <code>-1</code>, the usual "not found" signal for index questions.</p>`);
+
+  // ── l5: prefix sums ──
+  add("m15-l5",
+    { t: "mistake", html: `<p>Off-by-one with prefix arrays:</p><pre class="code">range_sum = prefix[r] - prefix[l]   # misses nums[r]!</pre><p>Because <code>prefix[0]</code> is 0 and <code>prefix[i]</code> holds the sum of the first <i>i</i> items, the sum from <code>l</code> to <code>r</code> inclusive is <code>prefix[r + 1] - prefix[l]</code>. <b>Fix:</b> test with a tiny example like <code>[3, 1, 4]</code>, l = r = 0: the answer must be 3.</p>` },
+    { t: "fun", html: `<p>Prefix sums are how fitness apps instantly show "steps this week" without re-adding every day, and how banking dashboards show running balances. In image processing, a 2D version called an "integral image" lets cameras detect faces quickly by summing rectangles in O(1).</p>` },
+  );
+  L("m15-l5").simpler += `<p>Another way to see it: a prefix array is a running total written down at every step, like the odometer in a car. To know how far you drove between two towns, you don't re-drive the road, you subtract the two odometer readings.</p>`;
+  walk("m15-l5-e1", `<p><b>Line by line:</b> <code>prefix = [0]</code> starts with a 0 so that "sum of nothing" exists. Each new entry is the previous total plus the next number: <code>prefix[-1] + x</code>. To get the sum from index <code>l</code> to <code>r</code>, take everything up to <code>r</code> (<code>prefix[r + 1]</code>) and subtract everything before <code>l</code> (<code>prefix[l]</code>). Building is O(n) once; every query is O(1).</p>`);
+  walk("m15-l5-e3", `<p><b>Line by line:</b> <code>result[i]</code> must end up as (product of everything left of i) × (product of everything right of i). The first loop walks left to right: it stores <code>left</code>, the product so far, then multiplies <code>nums[i]</code> in. The second loop walks right to left, multiplying each slot by <code>right</code>, the product of everything after it. Two passes, no division, O(n).</p>`);
+
+  // ── l6: matrices ──
+  add("m15-l6",
+    { t: "mistake", html: `<p>Creating a grid with multiplication of lists:</p><pre class="code">grid = [[0] * 3] * 3\ngrid[0][0] = 9\nprint(grid)   # [[9, 0, 0], [9, 0, 0], [9, 0, 0]]  surprise!</pre><p>All three rows are the <i>same</i> list object, so changing one changes them all. <b>Fix:</b> <code>grid = [[0] * 3 for _ in range(3)]</code> creates a fresh row each time. Also watch row/column order: it's <code>grid[row][col]</code>, and <code>len(grid)</code> is the number of rows while <code>len(grid[0])</code> is the number of columns.</p>` },
+    { t: "fun", html: `<p>Every photo is a matrix of pixels, so "rotate 90°" in your phone's photo editor is literally the transpose-then-reverse trick from this lesson. Spreadsheets, chess engines, Minesweeper (counting neighbours!) and the maps in games are all 2D grids.</p>` },
+  );
+  L("m15-l6").simpler += `<p>Picture a cinema seating chart: the row letter is the first index and the seat number is the second. Moving around the grid means changing row and seat numbers carefully so you never walk off the edge of the cinema.</p>`;
+  walk("m15-l6-e1", `<p><b>Line by line:</b> an empty matrix returns <code>[]</code>. The transposed matrix has the rows and columns swapped, so it needs <code>cols</code> rows of length <code>rows</code>: <code>[[0] * rows for _ in range(cols)]</code>. The double loop visits every cell and copies <code>m[r][c]</code> into <code>t[c][r]</code>, which mirrors the matrix across its diagonal.</p>`);
+  walk("m15-l6-e3", `<p><b>Line by line:</b> the first double loop transposes in place, but only for <code>c > r</code> (above the diagonal); swapping both halves would undo every swap. After transposing, each row is reversed with <code>row.reverse()</code>. Transpose + reverse rows = a 90° clockwise turn. Try it on a 2×2 grid by hand to see it.</p>`);
+})();

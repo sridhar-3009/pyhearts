@@ -556,3 +556,80 @@ for ins, w in [(["3", "3", "5"], "Isosceles"), (["4", "4", "4"], "Equilateral"),
     },
   ],
 });
+
+// ── Enrichment: extra explanation, real-life examples, common mistakes, walkthroughs ──
+(function () {
+  const m = COURSE.modules.find(x => x.id === "m04");
+  const L = (id) => m.lessons.find(l => l.id === id);
+  const E = (id) => m.lessons.flatMap(l => l.exercises).find(e => e.id === id);
+  const add = (id, blocks) => { const b = L(id).body; let i = b.length; for (let j = b.length - 1; j >= 0; j--) if (b[j].t === "quiz") { i = j; break; } b.splice(i, 0, ...blocks); };
+  const simpler = (id, html) => { L(id).simpler += html; };
+  const walk = (id, html, ...hints) => { const e = E(id); e.explain += html; e.hints.push(...hints); };
+
+  // ── Lesson 1: booleans ──
+  add("m04-l1", [
+    { t: "text", html: `<h3>Questions with yes/no answers</h3><p>A comparison asks Python a yes/no question, and the answer is a special value: <code>True</code> or <code>False</code> (always with a capital letter). These are called <b>booleans</b>, after the mathematician George Boole.</p><p>The answer is a real value, just like a number, so you can store it in a variable: <code>is_adult = age &gt;= 18</code>. Let's walk through it with <code>age = 20</code>:</p><ol><li>Python works out the right side first: is 20 greater than or equal to 18? Yes.</li><li>So the right side becomes <code>True</code>.</li><li><code>True</code> is stored in <code>is_adult</code>.</li></ol><p>Comparing text works too. <code>==</code> checks if two strings are exactly the same, and it's case-sensitive: <code>"apple" == "Apple"</code> is False, because a small a and a capital A are different characters.</p><p>Remember the difference that trips everyone up: <code>=</code> stores a value, <code>==</code> asks "are these equal?".</p>` },
+    { t: "code", code: `age = 20\nprint(age >= 18)\nprint(age == 21)\nprint("apple" == "Apple")\nis_adult = age >= 18\nprint(is_adult)`, run: true },
+    { t: "predict", code: `print(3 > 2, 10 == 10.0, "a" < "b")`, answer: "True True True", explain: "3 > 2 is True. 10 and 10.0 are the same amount, so == is True. And strings compare alphabetically: a comes before b, so 'a' < 'b' is True." },
+    { t: "fun", html: `Booleans are switches, and apps are full of them. The green "online" dot in WhatsApp, the dark-mode toggle, whether you've already liked a photo: each is a True or False stored somewhere, deciding what you see on screen.` },
+    { t: "mistake", html: `<p>Using one equals sign to compare:</p><pre class="code">score = 10\nprint(score = 10)</pre><p>This gives an error, because <code>=</code> means "store", and you can't store inside print. <b>Fix:</b> to ask a question, use two equals signs: <code>print(score == 10)</code> prints <b>True</b>.</p>` },
+  ]);
+  simpler("m04-l1", `<p>Every comparison is a question you could answer with a nod or a shake of the head. Python's nod is <code>True</code> and its head shake is <code>False</code>. That's all a boolean is.</p>`);
+  walk("m04-l1-e1", `<p><b>Line by line:</b> <code>score &gt;= 50</code> asks "is 63 at least 50?". The answer, <code>True</code>, is stored in <code>passed</code>, and print shows it. If the score were 40, the same line would store <code>False</code>.</p>`,
+    `It looks like: <code>passed = score &gt;= 50</code> then <code>print(passed)</code>`);
+  walk("m04-l1-e2", `<p><b>Line by line:</b> both inputs are converted with <code>int</code>, so Python compares numbers, not text. Then each print asks one question: <code>a == b</code> (same?), <code>a &gt; b</code> (bigger?), <code>a &lt;= b</code> (smaller or equal?), printing True or False for each.</p>`,
+    `It looks like: two <code>int(input(...))</code> lines, then <code>print(a == b)</code>, <code>print(a &gt; b)</code>, <code>print(a &lt;= b)</code>`);
+
+  // ── Lesson 2: if / else ──
+  add("m04-l2", [
+    { t: "text", html: `<h3>The anatomy of an if</h3><pre class="code">if temperature &gt; 20:\n    print("Wear a T-shirt")\nelse:\n    print("Take a jacket")</pre><ol><li><code>if</code>: the keyword that starts a decision.</li><li><code>temperature &gt; 20</code>: the question, which becomes True or False.</li><li><code>:</code>: the colon means "here comes the block for this decision".</li><li>The <b>indented</b> lines (4 spaces) are the block. They only run when the answer is True.</li><li><code>else:</code> is the other path. Its block only runs when the answer is False.</li></ol><p>Indentation isn't decoration in Python. It's how Python knows which lines belong to which path. Any line that goes back to the left edge is outside the decision and runs whatever happens.</p><p>Let's trace the example below with <code>temperature = 25</code>: 25 &gt; 20 is True, so both indented lines under <code>if</code> run, the <code>else</code> block is skipped, and the last line runs either way.</p>` },
+    { t: "code", code: `temperature = 25\nif temperature > 20:\n    print("Wear a T-shirt")\n    print("Bring sunglasses")\nelse:\n    print("Take a jacket")\nprint("Have a nice day")`, run: true },
+    { t: "fun", html: `Your phone runs something like <code>if battery &lt; 20:</code> to show the low-battery warning. Netflix checks <code>if profile_is_kids:</code> to hide grown-up shows. Every "Wrong password, try again" message comes from an <code>else</code>.` },
+    { t: "mistake", html: `<p>Forgetting the colon:</p><pre class="code">if age &gt;= 18\n    print("Welcome")</pre><p>Python gives <code>SyntaxError: expected ':'</code>. <b>Fix:</b> every <code>if</code>, <code>elif</code> and <code>else</code> line ends with a colon: <code>if age &gt;= 18:</code>. In this editor, pressing Enter after the colon indents the next line for you.</p>` },
+  ]);
+  simpler("m04-l2", `<p>It's like a fork in a road with a signpost asking a question. Yes: go left (the <code>if</code> block). No: go right (the <code>else</code> block). Afterwards both roads join up again.</p>`);
+  walk("m04-l2-e1", `<p><b>Line by line:</b> <code>n % 2</code> is the remainder after dividing by 2. For 14 that's 0, so <code>n % 2 == 0</code> is True and "even" prints. For 7 the remainder is 1, the test is False, and the <code>else</code> block prints "odd".</p>`,
+    `It looks like:<br><code>if n % 2 == 0:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;print("even")</code><br><code>else:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;print("odd")</code>`);
+  walk("m04-l2-e2", `<p><b>Line by line:</b> the typed text is stored in <code>password</code>. <code>password == "python123"</code> compares it character by character with the right password. Only an exact match is True and grants access. Anything else, even "Python123" with a capital P, goes to <code>else</code>.</p>`,
+    `It looks like: <code>if password == "...":</code> with one indented print, then <code>else:</code> with the other.`);
+  walk("m04-l2-e3", ``, `It looks like: <code>if a &gt; b:</code> then <code>print(a)</code>, <code>else:</code> then <code>print(b)</code>, each print indented.`);
+
+  // ── Lesson 3: elif ──
+  add("m04-l3", [
+    { t: "text", html: `<h3>How Python reads an elif chain</h3><p>Python checks the conditions <b>from top to bottom</b> and stops at the <b>first one that's True</b>. It runs that block and skips everything else in the chain. If none are True, the <code>else</code> block runs.</p><p>Let's trace a score of 84 through a grade chain:</p><ol><li><code>score &gt;= 90</code>? 84 isn't. Move on.</li><li><code>score &gt;= 80</code>? Yes! Print "B" and <b>leave the chain</b>.</li><li>The checks for C, D and F are never even looked at.</li></ol><p>That's why you don't need <code>score &gt;= 80 and score &lt; 90</code>: if the score were 90 or more, the first check would already have caught it.</p><p><b>elif vs lots of ifs:</b> separate <code>if</code>s are each checked on their own, so several could run. An <code>elif</code> chain guarantees <b>exactly one</b> branch runs. Use a chain when the options are "one of these".</p>` },
+    { t: "code", code: `score = 84\nif score >= 90:\n    print("A")\nelif score >= 80:\n    print("B")\nelse:\n    print("Keep going")`, run: true },
+    { t: "fun", html: `"Free delivery over £20, otherwise £2.99" is an if/else. Spotify choosing between Free, Student, Premium and Family features is an elif chain. Even a parcel tracker's "Ordered / Shipped / Out for delivery / Delivered" is a chain choosing exactly one message.` },
+    { t: "mistake", html: `<p>Putting the conditions in the wrong order:</p><pre class="code">score = 95\nif score &gt;= 60:\n    print("D")\nelif score &gt;= 90:\n    print("A")</pre><p>This prints <b>D</b> for a score of 95! The first check, 95 &gt;= 60, is True, so the chain stops there. <b>Fix:</b> with "at least" checks, start from the highest: check <code>&gt;= 90</code> first, then 80, 70, 60.</p>` },
+  ]);
+  simpler("m04-l3", `<p>Think of a row of doors, tried one by one from the left. You walk through the first door that opens and ignore the rest. <code>else</code> is the back door you use if none of them open.</p>`);
+  walk("m04-l3-e1", `<p>With a score of 84: the 90 check is False, the 80 check is True, so "B" prints and the chain ends.</p>`,
+    `It looks like: <code>if score &gt;= 90:</code> ... <code>elif score &gt;= 80:</code> ... (each with an indented print) ... <code>else:</code> for F.`);
+  walk("m04-l3-e2", `<p>For age 30: under 5? No. 15 or under? No. 64 or under? Yes, so the price is 10. Storing the price and printing once avoids repeating print in every branch.</p>`,
+    `It looks like: <code>if age &lt; 5:</code> <code>price = 0</code>, then <code>elif</code> branches setting price, then one <code>print("Price:", price)</code> at the end.`);
+  walk("m04-l3-e3", ``, `It looks like: <code>if n % 15 == 0:</code> ... <code>elif n % 3 == 0:</code> ... <code>elif n % 5 == 0:</code> ... <code>else:</code> <code>print(n)</code>`);
+
+  // ── Lesson 4: and, or, not ──
+  add("m04-l4", [
+    { t: "text", html: `<h3>Combining questions</h3><ul><li><code>A and B</code> is True only when <b>both</b> are True. Think "you need a ticket <i>and</i> an ID to board".</li><li><code>A or B</code> is True when <b>at least one</b> is True. Think "pay by card <i>or</i> cash".</li><li><code>not A</code> flips it: True becomes False, False becomes True.</li></ul><p>Let's trace <code>age &gt;= 18 and has_ticket</code> with age 20 and <code>has_ticket = True</code>: 20 &gt;= 18 is True, has_ticket is True, True and True is True. If either were False, the whole thing would be False.</p><p>Python is lazy in a clever way: with <code>and</code>, if the left side is False it doesn't bother checking the right side, because the answer must be False. With <code>or</code>, a True on the left is enough.</p><p>When you mix <code>and</code> with <code>or</code>, add brackets so the order is obvious, just like in maths: <code>(a or b) and c</code>.</p>` },
+    { t: "code", code: `age = 20\nhas_ticket = True\nprint(age >= 18 and has_ticket)\nprint(age < 12 or age > 65)\nprint(not has_ticket)`, run: true },
+    { t: "fun", html: `Two-factor login is pure boolean logic: <code>correct_password and (sms_code_ok or app_code_ok)</code>. Dating app filters like "age 25 to 30 and within 10 km" are <code>and</code> conditions. Your email spam filter combines dozens of these.` },
+    { t: "mistake", html: `<p>Leaving out the variable on the second half:</p><pre class="code">if age &gt; 12 and &lt; 18:\n    print("Teenager")</pre><p>This is a <code>SyntaxError</code>, because "&lt; 18" isn't a complete question on its own. <b>Fix:</b> repeat the variable, <code>age &gt; 12 and age &lt; 18</code>, or use Python's neat shortcut <code>12 &lt; age &lt; 18</code>.</p>` },
+  ]);
+  simpler("m04-l4", `<p>Picture a bouncer at a club. With <code>and</code>, you need a ticket AND to be on the list. With <code>or</code>, either one gets you in. <code>not</code> is the bouncer saying the opposite of what you expected.</p>`);
+  walk("m04-l4-e1", `<p><b>Line by line:</b> both inputs become numbers with <code>int</code>. The condition <code>height &gt;= 140 and age &gt;= 12</code> is only True if both parts are True. A tall 10-year-old fails the age part, so <code>else</code> prints "Sorry, not today".</p>`,
+    `It looks like: <code>if height &gt;= 140 and age &gt;= 12:</code> with an indented print, then <code>else:</code>`);
+  walk("m04-l4-e2", ``, `It looks like: <code>day = input("Day: ").lower()</code>, then <code>if day == "saturday" or day == "sunday":</code>`);
+  walk("m04-l4-e3", ``, `It looks like: <code>if (year % 4 == 0 and year % 100 != 0) or year % 400 == 0:</code>`);
+
+  // ── Lesson 5: nested decisions ──
+  add("m04-l5", [
+    { t: "text", html: `<h3>Decisions inside decisions</h3><p>Sometimes a second question only makes sense after the first answer is yes. "Are you logged in? If yes: are you an admin?" That's a <b>nested</b> if: an if inside another if's block, indented one more level.</p><p>Let's trace the example below with <code>logged_in = True</code> and <code>is_admin = False</code>:</p><ol><li>The outer <code>if logged_in:</code> is True, so we enter its block and print "Welcome back!".</li><li>Inside, <code>if is_admin:</code> is False, so the inner <code>else</code> runs: "Normal account".</li><li>The outer <code>else</code> ("Please log in") is skipped, because the outer condition was True.</li></ol><p>You can often flatten nesting with <code>and</code>, but nesting is clearer when the inner question depends on the outer one.</p><p><b>Truthiness:</b> Python treats some values as False even though they aren't booleans: <code>0</code>, the empty string <code>""</code>, and empty lists. Everything else counts as True. That's why <code>if name:</code> means "if the name isn't empty".</p>` },
+    { t: "code", code: `logged_in = True\nis_admin = False\nif logged_in:\n    print("Welcome back!")\n    if is_admin:\n        print("Admin panel unlocked")\n    else:\n        print("Normal account")\nelse:\n    print("Please log in")`, run: true },
+    { t: "fun", html: `Games are full of nested decisions: <code>if player_alive:</code> then <code>if touched_coin:</code> then add to the score. Card payments do the same: <code>if card_valid:</code> then <code>if balance &gt;= price:</code> approve, else "insufficient funds".` },
+    { t: "mistake", html: `<p>Lining an <code>else</code> up with the wrong <code>if</code>:</p><pre class="code">if logged_in:\n    if is_admin:\n        print("Admin")\nelse:\n    print("Please log in")</pre><p>Here the <code>else</code> belongs to the <b>outer</b> if, because of its indentation. A logged-in normal user sees nothing at all! <b>Fix:</b> if you mean "not an admin", indent the <code>else</code> to line up with <code>if is_admin:</code>. In Python, the indentation decides which if an else belongs to.</p>` },
+  ]);
+  walk("m04-l5-e1", `<p><b>Line by line:</b> <code>.strip()</code> removes spaces, so "   " becomes "", an empty string. <code>if name:</code> is False for an empty string, so it prints "Name required". Any real name is truthy, so it prints the welcome.</p>`,
+    `It looks like: <code>name = input("Name: ").strip()</code>, then <code>if name:</code> ... <code>else:</code> ...`);
+  walk("m04-l5-e2", ``, `It looks like: <code>temp = int(input("Temp: "))</code>, then <code>if temp &gt;= 30:</code>, <code>elif temp &gt;= 20:</code>, <code>elif temp &gt;= 10:</code>, <code>else:</code>`);
+  walk("m04-l5-e3", ``, `It looks like: an outer <code>if a &lt; b + c and b &lt; a + c and c &lt; a + b:</code> containing an inner if/elif/else, and an outer <code>else:</code> printing "Not a triangle".`);
+})();
