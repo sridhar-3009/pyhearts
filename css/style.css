@@ -638,7 +638,7 @@ html[data-theme="dark"] .you, html[data-theme="dark"] .brand-mark, html[data-the
 html[data-theme="dark"] .btn-primary:hover { background: #7aafff; border-color: #7aafff; }
 html[data-theme="dark"] .btn-ok:hover { background: #3aa877; border-color: #3aa877; }
 html[data-theme="dark"] .btn:hover { background: var(--stripe); }
-html[data-theme="dark"] .chip.on { color: var(--bg); }
+html[data-theme="dark"] .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 html[data-theme="dark"] kbd { background: var(--panel); }
 html[data-theme="dark"] .rank-pill, html[data-theme="dark"] .combo-pill { background: #3a2a12; color: #f6c46e; }
 html[data-theme="dark"] .side-hl { background: linear-gradient(180deg, #172238, #131c2b); }
@@ -660,7 +660,7 @@ html[data-theme="dark"] .t-bi { color: #c4a5ff; }
 html[data-theme="dark"] .t-op { color: #a3adbd; }
 html[data-theme="dark"] .toast { box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
 html[data-theme="dark"] .modal-back { background: rgba(0, 0, 0, .6); }
-html[data-theme="dark"] .modal { box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+html[data-theme="dark"] .modal { box-shadow: 0 20px 60px rgba(0, 0, 0, .6); border: 1px solid var(--line-strong); }
 html[data-theme="dark"] .coupon { border-color: #2f4d80; background: linear-gradient(135deg, #151e2d 0%, #172848 100%); }
 html[data-theme="dark"] .coupon.locked { border-color: var(--line); }
 html[data-theme="dark"] .journey::before { background: repeating-linear-gradient(180deg, #2a3a55 0 10px, transparent 10px 18px); }
