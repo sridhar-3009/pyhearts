@@ -9,6 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f8fc">
+  <script>try{var t=(JSON.parse(localStorage.getItem("pyhearts.v1")||"{}").theme)||"auto";if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -25,8 +28,9 @@
         <a href="#/settings" data-r="settings">Settings</a>
       </nav>
       <span class="combo-pill" id="combo-pill" hidden></span>
-      <a class="love-meter" id="love-meter" href="#/settings" aria-label="Love meter"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><clipPath id="lm-clip"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></clipPath></defs><rect x="0" y="0" width="24" height="24" fill="#dbe5f5" clip-path="url(#lm-clip)"/><rect class="lm-fill" x="0" y="24" width="24" height="0" fill="#e0567a" clip-path="url(#lm-clip)"/></svg><span class="lm-n">0/10</span></a>
+      <a class="love-meter" id="love-meter" href="#/settings" aria-label="Love meter"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><clipPath id="lm-clip"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></clipPath></defs><rect class="lm-empty" x="0" y="0" width="24" height="24" fill="#dbe5f5" clip-path="url(#lm-clip)"/><rect class="lm-fill" x="0" y="24" width="24" height="0" fill="#e0567a" clip-path="url(#lm-clip)"/></svg><span class="lm-n">0/10</span></a>
       <span class="ex-badge" id="xp-pill">0 XP</span>
+      <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch dark or light mode" title="Dark / light"></button>
       <span class="py-status" id="py-status" data-s="idle"><span class="dot"></span><span class="lbl">Python sleeping</span></span>
     </div>
     <div class="read-progress" id="read-progress" hidden></div>

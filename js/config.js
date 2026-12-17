@@ -397,4 +397,16 @@ window.CONFIG = {
     m21: "Dynamic programming. The topic everyone fears, and you finished it. You're a real coder now, {name}. I always knew you could. ♡",
   },
   defaultModuleNote: "Module complete! I'm so proud of you, {name}.",
+  // Shown when she switches dark / light mode.
+  darkOn: [
+    "Dark mode on. Easier on those pretty eyes, {pet}.",
+    "Night mode, cosy and quiet. Just you, me and Python. ♡",
+    "Dark mode suits you. Then again, everything does.",
+    "Lights down. Your brain still shines brighter than the screen.",
+  ],
+  lightOn: [
+    "Light mode on. Now I can see you shine. ♡",
+    "Good morning energy! Let's write something cute, {pet}.",
+    "Bright screen, brighter girl.",
+  ],
 };

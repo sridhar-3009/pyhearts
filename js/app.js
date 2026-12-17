@@ -12,7 +12,7 @@
   const app = $("#app");
 
   // ── State ─────────────────────────────────────────────
-  const blank = () => ({ name: "", xp: 0, days: [], done: {}, firstTry: {}, attempts: {}, hints: {}, sawSolution: {}, code: {}, quiz: {}, predict: {}, gym: {}, lessons: {}, modules: {}, playground: "", coach: {}, drills: {}, drillTries: {}, typed: {}, love: 0, kisses: 0, lastGift: "", sound: true, vibrate: true, found: {}, mood: {}, certs: {} });
+  const blank = () => ({ name: "", xp: 0, days: [], done: {}, firstTry: {}, attempts: {}, hints: {}, sawSolution: {}, code: {}, quiz: {}, predict: {}, gym: {}, lessons: {}, modules: {}, playground: "", coach: {}, drills: {}, drillTries: {}, typed: {}, love: 0, kisses: 0, lastGift: "", theme: "auto", sound: true, vibrate: true, found: {}, mood: {}, certs: {} });
   let S;
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { S = blank(); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -1014,6 +1014,8 @@
       </div>
       <div class="card" style="padding:1.4rem;margin-top:1rem">
         <h3 style="margin-top:0">Fun stuff</h3>
+        <p style="margin:.2rem 0 .2rem"><b>Look</b></p>
+        <div class="theme-pick" role="radiogroup" aria-label="Theme">${[["auto", "Match my device"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]].map(([v, t]) => `<button type="button" class="chip${(S.theme || "auto") === v ? " on" : ""}" data-theme-pick="${v}" role="radio" aria-checked="${(S.theme || "auto") === v}">${t}</button>`).join("")}</div>
         <label class="toggle"><input type="checkbox" id="opt-sound" ${S.sound ? "checked" : ""}> Sounds when you get things right</label>
         <label class="toggle"><input type="checkbox" id="opt-vib" ${S.vibrate ? "checked" : ""}> Little vibration on phones</label>
         <p class="muted small" style="margin:.6rem 0 0">Love meter: ${S.love || 0}/10 · Kisses earned: <b>${S.kisses || 0}</b> 💋 (claim them in person!)</p>
@@ -1027,6 +1029,7 @@
           <button class="btn btn-ghost" id="rst" style="color:var(--err)">Reset everything</button>
         </div>
       </div></div>`;
+    document.querySelectorAll("[data-theme-pick]").forEach((b) => b.onclick = () => { setTheme(b.dataset.themePick); document.querySelectorAll("[data-theme-pick]").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); }); });
     $("#opt-sound").onchange = (e) => { S.sound = e.target.checked; save(); if (S.sound) sound("correct"); };
     $("#opt-vib").onchange = (e) => { S.vibrate = e.target.checked; save(); buzz(30); };
     $("#nm-save").onclick = () => { S.name = $("#nm").value.trim(); save(); toast("Saved! Hi {name}."); };
@@ -1042,6 +1045,26 @@
     $("#rst").onclick = () => { if (confirm("Delete all progress, saved code and XP? This can't be undone.")) { const n = S.name; S = blank(); S.name = n; save(); renderXP(); location.hash = "#/"; } };
   }
 
+  // ── Theme (light / dark) ──────────────────────────────
+  const darkMQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICON_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>';
+  const themeNow = () => (S.theme === "dark" || S.theme === "light") ? S.theme : (darkMQ && darkMQ.matches ? "dark" : "light");
+  function applyTheme(animate) {
+    const t = themeNow(), root = document.documentElement;
+    if (animate) { root.classList.add("theme-anim"); clearTimeout(applyTheme.t); applyTheme.t = setTimeout(() => root.classList.remove("theme-anim"), 450); }
+    root.dataset.theme = t;
+    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = t === "dark" ? "#0d1420" : "#f5f8fc";
+    const b = $("#theme-btn"); if (b) { b.innerHTML = t === "dark" ? ICON_SUN : ICON_MOON; b.title = t === "dark" ? "Switch to light mode" : "Switch to dark mode"; }
+  }
+  function setTheme(t, fromButton) {
+    S.theme = t; save(); applyTheme(true);
+    if (fromButton) { sound("tap"); hearts(5, $("#theme-btn")); }
+    const lines = themeNow() === "dark" ? (C.darkOn || ["Dark mode on. Easier on those pretty eyes, {pet}."]) : (C.lightOn || ["Light mode on. Now I can see you shine. ♡"]);
+    toast(pick(lines));
+  }
+  if (darkMQ) { const f = () => { if (!S.theme || S.theme === "auto") applyTheme(true); }; darkMQ.addEventListener ? darkMQ.addEventListener("change", f) : darkMQ.addListener(f); }
+
   // ── Boot ──────────────────────────────────────────────
   document.title = C.siteTitle || "Pyhearts";
   $(".brand-name").textContent = C.siteTitle || "Pyhearts";
@@ -1051,6 +1074,8 @@
   });
   renderXP();
   renderLove();
+  applyTheme(false);
+  $("#theme-btn").addEventListener("click", () => setTheme(themeNow() === "dark" ? "light" : "dark", true));
   $(".brand-mark").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); const el = e.currentTarget; el.classList.remove("beat"); void el.offsetWidth; el.classList.add("beat"); sound("tap"); hearts(6, el); toast(pick(C.heartTaps || ["♡"])); });
   document.body.insertAdjacentHTML("beforeend", `<footer class="foot">Made with <span>♥</span> for ${esc(herName() || "you")} by ${esc(C.myName)}</footer>`);
   const hr = new Date().getHours();
