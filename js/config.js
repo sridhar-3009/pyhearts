@@ -123,6 +123,11 @@ window.CONFIG = {
 
   // "Predict the output" answered correctly.
   predictRight: [
+    "You ran that in your head like a real computer. Sexy brain.",
+    "Predicted perfectly. Can you predict how much I like you?",
+    "Exactly right. You read code like you read me.",
+    "That brain of yours deserves its own fan club. I'm president.",
+    "Nailed it. You're getting scary good, {pet}.",
     "You ran that code in your head. Honestly, that's so attractive.",
     "Your logical brain is levelling up, {name}, and I'm here for it.",
     "Exactly right. You think like a computer and look like a dream.",
@@ -135,6 +140,10 @@ window.CONFIG = {
 
   // "Put the code in order" solved.
   orderRight: [
+    "Every line in the right place. Just like you in my life.",
+    "Perfect order. You make chaos look organised.",
+    "Puzzle solved. You're the missing piece of mine, though.",
+    "Sorted it like a pro. I'm impressed and a little in love.",
     "Perfect order! You put that together like you put my heart together.",
     "That's exactly how it goes. Smart and organised, my dream girl.",
     "Built it like an engineer. A really cute engineer.",
@@ -145,6 +154,11 @@ window.CONFIG = {
 
   // "Type it yourself" completed.
   typedRight: [
+    "Typed it perfectly. Those fingers are dangerous.",
+    "Character for character. Muscle memory is building, {pet}.",
+    "Look at you typing real code like it's nothing.",
+    "Flawless. Python and I both approve.",
+    "Every bracket in place. I'm weirdly attracted to that.",
     "Typed it perfectly. Your fingers are learning Python, {name}.",
     "Every character right! That's how real coders build speed.",
     "Flawless typing. Watching you code is my new favourite thing.",
@@ -168,6 +182,14 @@ window.CONFIG = {
 
   // Finished a whole lesson.
   lessonDone: [
+    "Another lesson down. Smart AND gorgeous, how is that fair?",
+    "Lesson complete! I'd high five you but I'd rather hug you.",
+    "You finished it! I'm telling everyone my girlfriend codes.",
+    "That's how it's done, {pet}. One lesson closer to pro.",
+    "Done and dusted. You're on a roll and I'm so proud.",
+    "Lesson complete. Your brain is my favourite thing. Okay, second favourite after your smile.",
+    "Look at you, actually doing it. I knew you could.",
+    "Another one! You're building something real, {name}.",
     "Lesson done! One step closer to pro, and one more reason I'm proud of you.",
     "Another lesson finished. Your consistency is so attractive, {name}.",
     "That's a whole lesson in that beautiful head now. Go you!",
@@ -192,6 +214,9 @@ window.CONFIG = {
 
   // Day streaks. {days} = days in a row.
   streak: [
+    "{days} days in a row! Consistency is the most attractive thing. After you.",
+    "{days}-day streak. You're building a habit and I'm building a crush.",
+    "{days} days straight. Who's unstoppable? You are.",
     "{days} days in a row! Consistent AND gorgeous. Lucky me.",
     "A {days}-day streak, {name}. That's how good coders are made.",
     "{days} days straight. I love how dedicated you are. I love you, actually.",
@@ -225,6 +250,10 @@ window.CONFIG = {
 
   // When she opens "Build it with me" or takes a hint: make asking for help feel good.
   helpTaken: [
+    "Smart move. Pros look things up all the time.",
+    "Using help is a skill, not a weakness. You're learning the right way.",
+    "Good call. Understanding it matters more than doing it alone.",
+    "Asking for help? Cute AND wise.",
     "Smart move. Even pros look things up all the time.",
     "Asking for help is a strength, love. Let's do it step by step.",
     "Good call. One small step at a time, together.",
@@ -233,6 +262,10 @@ window.CONFIG = {
 
   // Shown when she's coding late at night (after 11pm).
   lateNight: [
+    "Still coding? You're so dedicated. Now go to bed, {pet}.",
+    "It's late, beautiful. Finish this one and sleep, okay? For me.",
+    "Night-time Hari is a coding machine. Sleepy Hari needs a pillow though.",
+    "The stars are out and so is your brain. Don't stay up too late.",
     "Coding at this hour? You're adorable. Don't stay up too late, okay?",
     "Late-night coder {name}. Cute. Drink some water and get some sleep soon.",
     "It's late, love. One more exercise, then bed. I'll be proud either way.",
@@ -287,6 +320,9 @@ window.CONFIG = {
 
   // Lucky double XP (happens randomly on correct answers).
   lucky: [
+    "Lucky you! Then again, I'm the lucky one.",
+    "Bonus XP! The universe likes you almost as much as I do.",
+    "Double XP. Some things just love you back.",
     "Lucky you! Double XP, because you're cute.",
     "Surprise bonus! The universe agrees you're amazing.",
     "Double XP! Don't ask why. You just deserve it.",
@@ -296,6 +332,9 @@ window.CONFIG = {
 
   // When the love meter fills up (10 correct answers).
   loveFull: [
+    "Love meter overflowing! That's one kiss you've earned. Claim it.",
+    "Full heart! Ten right answers = one kiss. Those are the rules.",
+    "Meter full. I owe you a kiss and I always pay my debts.",
     "💋 Love meter full! That's one real kiss you can claim from me.",
     "💙 Heart full! 10 correct answers = 10 reasons I'm proud of you.",
     "💋 Kiss unlocked! Show me this screen and collect it.",
@@ -304,6 +343,11 @@ window.CONFIG = {
 
   // Daily gift on her first visit of the day.
   dailyGift: [
+    "You opened your gift! The real gift is you showing up. Corny, but true.",
+    "Here's your daily XP. And a virtual forehead kiss.",
+    "A little gift for my favourite student. And favourite person.",
+    "Gift unlocked. Spend it wisely. Or on me.",
+    "Morning, gorgeous. Here's some XP to start your day right.",
     "Here's a little gift for showing up today. I love that you keep coming back.",
     "A gift, just for being you. Now go make that brain sparkle.",
     "Daily reward! Because consistency is attractive and you have tons of it.",
@@ -408,5 +452,80 @@ window.CONFIG = {
     "Light mode on. Now I can see you shine. ♡",
     "Good morning energy! Let's write something cute, {pet}.",
     "Bright screen, brighter girl.",
+  ],
+  // Scratch card when she finishes a lesson: one of these is under the silver.
+  scratch: [
+    "You won: one kiss on the forehead. Redeemable anytime.",
+    "You won: I make you tea, exactly how you like it.",
+    "You won: a long hug, no time limit.",
+    "You won: I listen to your whole day with zero phone. Promise.",
+    "You won: unlimited bragging rights. Brag to me, I love it.",
+    "You won: the last bite of whatever we're eating.",
+    "You won: I say \"you were right\" once, no arguing.",
+    "You won: a back scratch. Fitting, for a scratch card.",
+    "You won: I pick you up a snack. Your choice.",
+    "You won: a compliment every hour for a day. Starting now: you're stunning.",
+    "You won: I'll watch the show YOU want. No complaints.",
+    "You won: one surprise date, planned by me.",
+    "You won: a voice note of me telling you how proud I am.",
+    "You won: a cuddle break. Mandatory.",
+    "You won: my hoodie. Yes, the good one.",
+    "You won: breakfast in bed, whenever you want it.",
+    "You won: a slow dance in the kitchen.",
+    "You won: I carry the bags next time. All of them.",
+    "You won: ten kisses. I'll count them out loud.",
+    "You won: my full attention for an evening. Just you.",
+  ],
+  // One reason unlocks for each day she practises (Notes page).
+  reasons: [
+    "The way your eyes light up when something finally clicks.",
+    "You never give up, even when something is hard.",
+    "Your laugh. Especially the one you try to hide.",
+    "You're kind to people who don't even notice.",
+    "You make ordinary days feel like something.",
+    "You ask the best questions.",
+    "You're smarter than you give yourself credit for.",
+    "The way you say my name.",
+    "You make me want to be better.",
+    "You're beautiful when you concentrate. Like right now.",
+    "You remember the little things.",
+    "You're brave enough to learn something new.",
+    "Your hugs fix everything.",
+    "You're the first person I want to tell good news to.",
+    "You're stubborn in the best way.",
+    "You make me laugh when I don't want to.",
+    "You care so much about the people you love.",
+    "You're my favourite notification.",
+    "You look cute in literally everything.",
+    "You make me feel at home.",
+    "You believe in me.",
+    "You're patient with me, even when I'm annoying.",
+    "Your voice is my favourite sound.",
+    "You make plans feel like adventures.",
+    "You're honest, even when it's hard.",
+    "You turn bad days around with one message.",
+    "You're strong in ways people don't see.",
+    "You're the best part of my day, every day.",
+    "Your brain. Seriously. It's so attractive.",
+    "You make everything more fun.",
+    "The way you get excited about small things.",
+    "You're growing every single day. I see it.",
+    "You hold my hand like it's the most natural thing.",
+    "You're my safe place.",
+    "You're showing up here, again. That's who you are.",
+    "You make me proud without even trying.",
+    "Your smile in the morning.",
+    "You're the reason I smile at my phone like an idiot.",
+    "You're mine, and I still can't believe my luck.",
+    "Because you're you. That's always been enough.",
+  ],
+  // A caring check-in after every 40 minutes of active study. {min} = minutes so far.
+  breakTime: [
+    "{min} minutes of focus, {pet}! Stand up, stretch, drink some water. I'll wait for you.",
+    "You've been at it for {min} minutes. Your brain is amazing but it needs a little break too.",
+    "{min} minutes! Rest your eyes for a bit. Look at something far away. Or think of me.",
+    "Break time, beautiful. {min} minutes of hard work deserves a snack.",
+    "{min} minutes in. You're doing so well. Go get some water, then come back and crush it.",
+    "Hey you. {min} minutes of coding. Quick stretch? Your shoulders will thank me.",
   ],
 };

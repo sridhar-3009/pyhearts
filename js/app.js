@@ -12,7 +12,7 @@
   const app = $("#app");
 
   // ── State ─────────────────────────────────────────────
-  const blank = () => ({ name: "", xp: 0, days: [], done: {}, firstTry: {}, attempts: {}, hints: {}, sawSolution: {}, code: {}, quiz: {}, predict: {}, gym: {}, lessons: {}, modules: {}, playground: "", coach: {}, drills: {}, drillTries: {}, typed: {}, love: 0, kisses: 0, lastGift: "", theme: "auto", sound: true, vibrate: true, found: {}, mood: {}, certs: {} });
+  const blank = () => ({ name: "", xp: 0, days: [], done: {}, firstTry: {}, attempts: {}, hints: {}, sawSolution: {}, code: {}, quiz: {}, predict: {}, gym: {}, lessons: {}, modules: {}, playground: "", coach: {}, drills: {}, drillTries: {}, typed: {}, love: 0, kisses: 0, lastGift: "", theme: "auto", sound: true, vibrate: true, found: {}, mood: {}, certs: {}, badges: {}, flags: {} });
   let S;
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { S = blank(); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -27,8 +27,16 @@
     S.xp += n;
     const t = today();
     const newDay = !S.days.includes(t);
+    S.flags = S.flags || {};
+    const hr = new Date().getHours(), wd = new Date().getDay();
+    if (hr >= 23 || hr < 4) S.flags.owl = 1;
+    if (hr >= 4 && hr < 8) S.flags.bird = 1;
+    if (wd === 0 || wd === 6) S.flags.weekend = 1;
+    if (newDay && S.days.length) { const last = new Date(S.days.slice().sort().pop() + "T12:00"); if ((new Date(t + "T12:00") - last) / 864e5 >= 3) S.flags.comeback = 1; }
     if (newDay) S.days.push(t);
     save();
+    if (newDay && (C.reasons || []).length && S.days.length <= C.reasons.length) setTimeout(() => toast(`New reason unlocked: #${S.days.length} of why I adore you. It's waiting in Notes. ♡`), 4200);
+    setTimeout(checkBadges, 2400);
     renderXP(true);
     if (rankOf(before)[1] !== rankOf(S.xp)[1]) setTimeout(() => {
       confetti(); sound("level"); buzz([40, 50, 40]);
@@ -134,6 +142,8 @@
       setTimeout(() => { addXP(bonus); sound("lucky"); toast(pick(C.lucky || ["Lucky! Double XP!"]), bonus); }, 1500);
     }
     combo++;
+    if (combo >= 10) { S.flags = S.flags || {}; S.flags.combo10 = 1; save(); }
+    setTimeout(checkBadges, 2400);
     const pill = $("#combo-pill");
     if (pill) { pill.hidden = combo < 2; pill.textContent = `🔥 ${combo} in a row`; pill.classList.remove("pop"); void pill.offsetWidth; pill.classList.add("pop"); }
     if (combo === 3 || combo === 5 || (combo >= 10 && combo % 5 === 0)) {
@@ -165,13 +175,17 @@
     el.onclick = kill;
     setTimeout(kill, plain ? 2600 : 5200);
   }
+  // One pop-up at a time: later ones wait until the open one closes.
+  const modalQueue = [];
+  function nextModal() { if (!document.querySelector(".modal-back") && modalQueue.length) setTimeout(() => { if (!document.querySelector(".modal-back") && modalQueue.length) modal(...modalQueue.shift()); }, 350); }
   function modal(html, onMount) {
+    if (document.querySelector(".modal-back")) { modalQueue.push([html, onMount]); return () => {}; }
     const back = document.createElement("div");
     back.className = "modal-back";
     back.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
     document.body.appendChild(back);
-    const close = () => back.remove();
-    back.addEventListener("click", (e) => { if (e.target === back) close(); });
+    const close = () => { if (!back.isConnected) return; back.remove(); nextModal(); };
+    back.addEventListener("click", (e) => { if (e.target === back) (back.onBackdrop ? back.onBackdrop() : close()); });
     onMount && onMount(back, close);
     return close;
   }
@@ -214,6 +228,7 @@
     const view = routes[parts[0]] || viewHome;
     $$(".nav a").forEach(a => a.classList.toggle("on", a.dataset.r === (parts[0] || "home")));
     $$(".modal-back").forEach(x => { if (!x.dataset.sticky) x.remove(); });
+    nextModal();
     window.onscroll = null; const rp = $("#read-progress"); if (rp) { rp.hidden = true; rp.style.width = "0"; }
     app.innerHTML = "";
     view(parts.slice(1));
@@ -795,7 +810,9 @@
   function confettiIfBig(l, m) {
     if (lessonDone(l) && !S.lessons[l.id]) {
       S.lessons[l.id] = true; save();
-      setTimeout(() => { confetti(); toast(pick(C.lessonDone)); }, 600);
+      const bigModal = modDone(m) && !S.modules[m.id];
+      if (bigModal || !(C.scratch || []).length) setTimeout(() => { confetti(); toast(pick(C.lessonDone)); }, 600);
+      else setTimeout(() => { confetti(); scratchCard(); }, 1100);
     }
     if (modDone(m)) checkCertificates();
     if (modDone(m) && !S.modules[m.id]) {
@@ -807,6 +824,111 @@
           (back, close) => $$("[data-close]", back).forEach(b => b.addEventListener("click", close)));
       }, 1400);
     }
+  }
+
+  // ── Scratch card (lesson complete) ────────────────────
+  function scratchCard() {
+    const bonus = pick([5, 10, 10, 15, 15, 20, 25]);
+    const line = fmt(pick(C.scratch));
+    let revealed = false;
+    modal(`<div class="heart">🎉</div><h2>Lesson complete!</h2><p class="muted" style="margin:.2rem 0 .9rem">${esc(fmt(pick(C.lessonDone.filter(x => !/^lesson complete/i.test(x)).concat(["Look at you go, {pet}."]))))}</p>
+      <div class="scratch"><div class="scratch-under"><div class="scratch-xp">+${bonus} XP</div><div class="scratch-msg">${esc(line)}</div><div class="scratch-sig">${esc(C.myName)} ♡</div></div><canvas class="scratch-cv" aria-label="Scratch card. Scratch it, or press Reveal."></canvas></div>
+      <div class="scratch-actions"><button class="btn btn-ghost btn-sm" data-reveal>Just reveal it</button><button class="btn btn-primary" data-close hidden>Keep going ♡</button></div>`, (back, close) => {
+      const cv = $(".scratch-cv", back), box = $(".scratch", back);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = box.clientWidth, H = box.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      const g = cv.getContext("2d", { willReadFrequently: true }); g.scale(dpr, dpr);
+      const grad = g.createLinearGradient(0, 0, W, H); grad.addColorStop(0, "#9fb8de"); grad.addColorStop(.5, "#dbe6f7"); grad.addColorStop(1, "#8eaad6");
+      g.fillStyle = grad; g.fillRect(0, 0, W, H);
+      g.fillStyle = "rgba(255,255,255,.55)"; g.font = "18px Georgia";
+      for (let y = 18; y < H; y += 30) for (let x = (y / 30 % 2) * 22 + 10; x < W; x += 44) g.fillText("♥", x, y);
+      g.fillStyle = "#1a4a9c"; g.font = "600 20px Fraunces, Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("Scratch me ♡", W / 2, H / 2);
+      g.globalCompositeOperation = "destination-out";
+      const reveal = () => {
+        if (revealed) return; revealed = true;
+        cv.classList.add("gone"); $("[data-reveal]", back).hidden = true; $("[data-close]", back).hidden = false;
+        addXP(bonus); sound("lucky"); buzz([20, 40, 20]); hearts(14, box);
+      };
+      let down = false, last = null, moves = 0;
+      const pt = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+      const scratch = (e) => {
+        const [x, y] = pt(e);
+        g.lineWidth = 38; g.lineCap = "round";
+        g.beginPath(); g.moveTo(...(last || [x, y])); g.lineTo(x, y); g.stroke();
+        g.beginPath(); g.arc(x, y, 19, 0, 7); g.fill();
+        last = [x, y];
+        if (++moves % 8 === 0) {
+          const d = g.getImageData(0, 0, cv.width, cv.height).data; let clear = 0, n = 0;
+          for (let i = 3; i < d.length; i += 4 * 37) { n++; if (d[i] === 0) clear++; }
+          if (clear / n > .5) reveal();
+        }
+      };
+      cv.addEventListener("pointerdown", (e) => { down = true; last = null; cv.setPointerCapture(e.pointerId); scratch(e); if (moves === 1) sound("tap"); });
+      cv.addEventListener("pointermove", (e) => { if (down) scratch(e); });
+      const up = () => { down = false; last = null; };
+      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+      $("[data-reveal]", back).addEventListener("click", reveal);
+      $("[data-close]", back).addEventListener("click", close);
+      back.onBackdrop = () => { if (!revealed) reveal(); else close(); };
+    });
+  }
+
+  // ── Badges ────────────────────────────────────────────
+  const nTrue = (o) => Object.values(o || {}).filter(Boolean).length;
+  const lessonsDoneN = () => LESSONS.filter(({ l }) => lessonDone(l)).length;
+  const BADGES = [
+    { id: "first", icon: "🌱", title: "First line", hint: "Solve your first exercise", desc: "Your very first solved exercise. The start of something beautiful.", test: () => nTrue(S.done) >= 1 },
+    { id: "ft5", icon: "🎯", title: "Sharp shooter", hint: "5 exercises right first try", desc: "Five first-try solves. Show-off. (I love it.)", test: () => nTrue(S.firstTry) >= 5 },
+    { id: "ft25", icon: "🏹", title: "Deadeye", hint: "25 exercises right first try", desc: "Twenty-five first tries. Who taught you to be this good? Oh wait.", test: () => nTrue(S.firstTry) >= 25 },
+    { id: "l10", icon: "📚", title: "Bookworm", hint: "Finish 10 lessons", desc: "Ten lessons done. Cute and educated, dangerous combo.", test: () => lessonsDoneN() >= 10 },
+    { id: "l50", icon: "🧠", title: "Big brain", hint: "Finish 50 lessons", desc: "Fifty lessons. That brain is officially my type.", test: () => lessonsDoneN() >= 50 },
+    { id: "m1", icon: "🏅", title: "Module one down", hint: "Finish a whole module", desc: "A whole module! The first of many, gorgeous.", test: () => MODS.some(modDone) },
+    { id: "part1", icon: "🎓", title: "Graduate", hint: "Finish Part 1", desc: "Python foundations complete. I'm framing this certificate.", test: () => !!(S.certs || {})[0] },
+    { id: "s3", icon: "🔥", title: "On fire", hint: "Code 3 days in a row", desc: "Three days straight. Consistency looks so good on you.", test: () => streak() >= 3 },
+    { id: "s7", icon: "💫", title: "One whole week", hint: "Code 7 days in a row", desc: "A full week! You're building a real habit, and a bigger crush from me.", test: () => streak() >= 7 },
+    { id: "s30", icon: "👑", title: "Queen of consistency", hint: "Code 30 days in a row", desc: "Thirty days. Bow down, everyone. Especially me.", test: () => streak() >= 30 },
+    { id: "owl", icon: "🦉", title: "Night owl", hint: "Code after 11 pm", desc: "Late-night coder. Adorable. Now please sleep.", test: () => !!(S.flags || {}).owl },
+    { id: "bird", icon: "🐦", title: "Early bird", hint: "Code before 8 am", desc: "Coding before breakfast? Who even are you? (Mine.)", test: () => !!(S.flags || {}).bird },
+    { id: "weekend", icon: "🛋️", title: "Weekend warrior", hint: "Code on a weekend", desc: "Coding on a weekend. Dedicated AND cute.", test: () => !!(S.flags || {}).weekend },
+    { id: "comeback", icon: "🌷", title: "Welcome back", hint: "Come back after a few days away", desc: "You came back. That's what matters most. I missed you here.", test: () => !!(S.flags || {}).comeback },
+    { id: "kiss1", icon: "💋", title: "First kiss", hint: "Fill the love meter once", desc: "Love meter full. You've earned a kiss. Come collect.", test: () => (S.kisses || 0) >= 1 },
+    { id: "kiss10", icon: "😘", title: "Kiss collector", hint: "Fill the love meter 10 times", desc: "Ten kisses owed. I'll pay in full.", test: () => (S.kisses || 0) >= 10 },
+    { id: "combo10", icon: "⚡", title: "Unstoppable", hint: "Get 10 right in a row", desc: "Ten in a row! Nobody can stop you. I wouldn't dare.", test: () => !!(S.flags || {}).combo10 },
+    { id: "gym10", icon: "🧩", title: "Puzzle queen", hint: "Solve 10 Brain Gym puzzles", desc: "Ten puzzles solved. Your logic is so attractive.", test: () => GYM.filter(p => S.gym[p.id] === true).length >= 10 },
+    { id: "lovepz", icon: "💌", title: "Love decoder", hint: "Solve 8 love puzzles", desc: "You decoded my messages. All of them are true.", test: () => GYM.filter(p => p.kind === "love" && S.gym[p.id] === true).length >= 8 },
+    { id: "letters10", icon: "📮", title: "Treasure hunter", hint: "Find 10 secret letters", desc: "Ten secret letters found. You're good at finding my heart.", test: () => Object.keys(S.found || {}).length >= 10 },
+    { id: "drills25", icon: "⌨️", title: "Fast fingers", hint: "Finish 25 drills", desc: "Twenty-five drills. Those fingers are getting dangerous.", test: () => DRILLS.filter(d => S.drills[d.id]).length >= 25 },
+    { id: "help", icon: "🤝", title: "Brave enough to ask", hint: "Use the coach on an exercise", desc: "You asked for help. That's what real coders do.", test: () => nTrue(S.coach) >= 1 },
+    { id: "xp1000", icon: "💎", title: "Four digits", hint: "Reach 1000 XP", desc: "1000 XP. Precious, just like you.", test: () => S.xp >= 1000 },
+  ];
+  function checkBadges(silent) {
+    S.badges = S.badges || {};
+    const fresh = BADGES.filter(b => !S.badges[b.id] && (() => { try { return b.test(); } catch { return false; } })());
+    if (!fresh.length) return;
+    fresh.forEach(b => (S.badges[b.id] = today())); save();
+    if (silent === true) {
+      toast(`You've already earned ${fresh.length} badge${fresh.length > 1 ? "s" : ""}! Go see them in Notes, {pet}. 🏅`);
+      return;
+    }
+    const b = fresh[0];
+    sound("lucky"); hearts(10, $("#xp-pill"));
+    toast(`${b.icon} New badge: ${b.title}! ${b.desc}${fresh.length > 1 ? ` (+${fresh.length - 1} more in Notes)` : ""}`);
+  }
+  function badgesHTML() {
+    const got = S.badges || {};
+    return `<h2>Badges <span class="muted small" style="font-family:var(--sans);font-weight:500">${BADGES.filter(b => got[b.id]).length}/${BADGES.length} earned</span></h2>
+      <div class="badges">${BADGES.map(b => got[b.id]
+        ? `<div class="badge on" title="${esc(b.desc)}"><div class="badge-ic">${b.icon}</div><div class="badge-t">${esc(b.title)}</div><div class="badge-d">${esc(fmt(b.desc))}</div></div>`
+        : `<div class="badge"><div class="badge-ic">🔒</div><div class="badge-t">${esc(b.title)}</div><div class="badge-d">${esc(b.hint)}</div></div>`).join("")}</div>`;
+  }
+  function reasonsHTML() {
+    const R = C.reasons || []; if (!R.length) return "";
+    const n = Math.min(S.days.length, R.length);
+    return `<h2>Reasons I adore you <span class="muted small" style="font-family:var(--sans);font-weight:500">${n}/${R.length} unlocked</span></h2>
+      <p class="muted">A new one unlocks every day you practise.</p>
+      <ol class="reasons">${R.slice(0, n).map((r, i) => `<li><span class="rn">#${i + 1}</span>${esc(fmt(r))}</li>`).join("")}${n < R.length ? `<li class="locked"><span class="rn">#${n + 1}</span>Come back tomorrow and practise to unlock this one…</li>` : ""}</ol>`;
   }
 
   // ── Brain Gym ─────────────────────────────────────────
@@ -997,6 +1119,8 @@
         ? `<div class="coupon"><div class="coupon-from">From ${esc(C.myName)}, for ${esc(herName())}</div><div class="coupon-title">${esc(fmt(r.title))}</div><div class="coupon-foot">Unlocked at ${r.xp} XP · redeem anytime</div></div>`
         : `<div class="coupon locked"><div class="coupon-from">Locked</div><div class="coupon-title">🔒 ${r.xp - S.xp} more XP</div><div class="coupon-foot">Unlocks at ${r.xp} XP</div></div>`).join("")}</div>` : ""}
       <h2>Certificates</h2><div class="certs-list">${TRACKS.map((tr, i) => (S.certs || {})[i] ? `<a class="card cert-chip" href="#/certificate/${i}">🎓 <b>${esc(tr.part)}</b> · ${esc(tr.title)}</a>` : `<div class="card cert-chip locked">🔒 ${esc(tr.part)} · ${esc(tr.title)}</div>`).join("")}</div>
+      ${badgesHTML()}
+      ${reasonsHTML()}
       <h2>Secret letters <span class="muted small" style="font-family:var(--sans);font-weight:500">${Object.keys(S.found || {}).length}/${Object.keys(SECRET_LESSONS).length} found</span></h2>
       <div class="notes-grid">${Object.keys(S.found || {}).filter(k => SECRET_LESSONS[k] !== undefined).map(k => `<div class="card love">${esc(fmt((C.secretNotes || [])[SECRET_LESSONS[k]]))}<span class="from">Found in "${esc((LESSONS.find(x => x.l.id === k) || { l: { title: "" } }).l.title)}" · ${esc(C.myName)} ♡</span></div>`).join("") || `<div class="card love locked">No letters found yet. They're hidden as little 💌 envelopes inside some lessons…</div>`}</div>
       <h2>Notes</h2><p class="muted">A note unlocks every time you finish a module.</p>
@@ -1091,6 +1215,17 @@
   }
   window.addEventListener("hashchange", route);
   route();
+  if (herName()) setTimeout(() => checkBadges(true), 2500);
+  // caring break reminder after every 40 minutes of active study
+  (() => {
+    let active = 0, lastInput = Date.now(), next = 40;
+    ["pointerdown", "keydown", "scroll", "touchstart"].forEach(ev => addEventListener(ev, () => (lastInput = Date.now()), { passive: true }));
+    setInterval(() => {
+      if (document.visibilityState !== "visible" || Date.now() - lastInput > 120000 || !herName()) return;
+      active += 30;
+      if (active >= next * 60 && (C.breakTime || []).length) { toast(pick(C.breakTime).replaceAll("{min}", next)); sound("love"); next += 40; }
+    }, 30000);
+  })();
   if (!herName()) {
     modal(`<div class="heart">♥</div><h2>Hi there!</h2><p class="muted">${esc(C.myName)} made this little coding school just for you. What should it call you?</p><input id="first-name" placeholder="Your name" autocomplete="given-name"><button class="btn btn-primary" id="first-go" style="width:100%;justify-content:center">Let's start</button>`,
       (back, close) => {

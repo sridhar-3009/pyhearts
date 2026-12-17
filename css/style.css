@@ -19,8 +19,8 @@
   --panel-2: #f7f9fc;
   --panel-3: #fafcff;
   --stripe: #f3f6fb;
-  --line-strong: var(--line-strong);
-  --blue-line: var(--blue-line);
+  --line-strong: #c6d2e3;
+  --blue-line: #b9cdf0;
   --topbar: rgba(245, 248, 252, .88);
   --heart-empty: #dbe5f5;
   color-scheme: light;
@@ -602,6 +602,46 @@ ol.parsons pre.pl { min-width: 0; }
 @media (max-width: 960px) { .fun-row { grid-template-columns: 1fr 1fr; } .mood-card { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .fun-row { grid-template-columns: 1fr; } .moods { gap: .35rem; } .mood { font-size: .78rem; } .cert-foot { flex-direction: column; align-items: center; } .cert-line { min-width: 120px; } .envelope { float: none; margin-left: 0; } }
 
+
+/* Top bar: one row when it fits; otherwise logo + pills on top and a swipeable nav underneath */
+.combo-pill:not([hidden]) ~ .py-status .lbl { display: none; }
+@media (max-width: 1399px) { .py-status .lbl { display: none; } .topbar-in { gap: .8rem; } }
+@media (max-width: 1240px) {
+  .topbar-in { flex-wrap: wrap; row-gap: .3rem; padding-top: .55rem; padding-bottom: .4rem; }
+  .brand { margin-right: auto; }
+  .nav { order: 3; width: 100%; margin: 0 0 0 -.55rem; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { white-space: nowrap; }
+}
+
+/* ── Scratch card ─────────────────────────── */
+.scratch { position: relative; height: 150px; border-radius: 14px; overflow: hidden; border: 1px solid var(--blue-line); background: linear-gradient(135deg, var(--accent-soft), var(--panel)); user-select: none; -webkit-user-select: none; }
+.scratch-under { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; padding: .8rem 1.1rem; text-align: center; }
+.scratch-xp { font-weight: 700; font-size: .85rem; color: var(--ok); background: var(--ok-soft); border-radius: 99px; padding: .1rem .6rem; }
+.scratch-msg { font-family: var(--serif); font-size: 1.08rem; line-height: 1.35; color: var(--ink); }
+.scratch-sig { font-size: .8rem; color: var(--accent-ink); }
+.scratch-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity .6s ease; }
+.scratch-cv:active { cursor: grabbing; }
+.scratch-cv.gone { opacity: 0; pointer-events: none; }
+.scratch-actions { margin-top: 1rem; display: flex; gap: .6rem; justify-content: center; }
+.scratch-actions [hidden] { display: none; }
+
+/* ── Badges ───────────────────────────────── */
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .7rem; }
+.badge { border: 1px dashed var(--line-strong); border-radius: 14px; padding: .9rem .8rem; text-align: center; background: var(--panel-2); min-width: 0; }
+.badge .badge-ic { font-size: 1.6rem; line-height: 1.2; filter: grayscale(1); opacity: .55; }
+.badge .badge-t { font-weight: 700; font-size: .9rem; margin-top: .3rem; color: var(--ink-2); }
+.badge .badge-d { font-size: .8rem; color: var(--muted); margin-top: .2rem; line-height: 1.4; }
+.badge.on { border-style: solid; border-color: var(--blue-line); background: linear-gradient(160deg, var(--panel), var(--accent-soft)); box-shadow: var(--shadow); }
+.badge.on .badge-ic { filter: none; opacity: 1; font-size: 1.9rem; }
+.badge.on .badge-t { color: var(--ink); }
+
+/* ── Reasons ──────────────────────────────── */
+ol.reasons { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+ol.reasons li { display: flex; gap: .8rem; align-items: baseline; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .7rem 1rem; font-family: var(--serif); font-size: 1.02rem; color: var(--ink); }
+ol.reasons .rn { font-family: var(--sans); font-weight: 700; font-size: .8rem; color: var(--accent-ink); min-width: 2.2rem; flex: none; }
+ol.reasons li.locked { font-family: var(--sans); font-size: .9rem; color: var(--muted); border-style: dashed; background: repeating-linear-gradient(-45deg, var(--panel), var(--panel) 8px, var(--stripe) 8px, var(--stripe) 16px); }
+@media (max-width: 520px) { .badges { grid-template-columns: repeat(2, minmax(0, 1fr)); } .scratch { height: 170px; } }
 
 /* ── Dark mode ─────────────────────────────── */
 html[data-theme="dark"] {
